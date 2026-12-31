@@ -86,6 +86,7 @@ export function App() {
     pageLabel: string;
   } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
 
   // PWA install prompt
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -319,240 +320,296 @@ export function App() {
             color: 'var(--reader-text)',
           }}
         >
-          {/* Reader Top Toolbar */}
-          <header
-            className="z-30 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 shadow-xs"
-            style={{
-              backgroundColor: 'var(--reader-surface)',
-              borderColor: 'var(--reader-border)',
-            }}
-          >
-            {/* Left: Back + Title */}
-            <div className="flex min-w-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveBook(null);
-                  setSelection(null);
-                  setLookupOpen(false);
-                }}
-                className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition hover:bg-black/5"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Library</span>
-              </button>
-              <h1 className="max-w-[140px] truncate text-sm font-bold sm:max-w-[240px]">
-                {activeBook.title}
-              </h1>
-            </div>
-
-            {/* Center: Layout + Zoom + Pen Tools */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* Flip vs Scroll Toggle */}
-              <div className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/5">
+          {/* Reader Top Toolbar (hidden in Zen Focus Mode) */}
+          {!zenMode ? (
+            <header
+              className="z-30 flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2"
+              style={{
+                backgroundColor: 'var(--reader-surface)',
+                borderColor: 'var(--reader-border)',
+              }}
+            >
+              {/* Left: Back + Editorial Title */}
+              <div className="flex min-w-0 items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setLayoutMode('scroll')}
-                  title="Scroll Down Mode"
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition ${
-                    layoutMode === 'scroll'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
+                  onClick={() => {
+                    setActiveBook(null);
+                    setSelection(null);
+                    setLookupOpen(false);
+                    setZenMode(false);
+                  }}
+                  className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:opacity-80"
+                  style={{ borderColor: 'var(--reader-border)' }}
                 >
-                  <ScrollText className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Scroll</span>
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Shelf</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setLayoutMode('flip')}
-                  title="Side Flip Mode"
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition ${
-                    layoutMode === 'flip'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Side Flip</span>
-                </button>
+                <h1 className="font-editorial max-w-[140px] truncate text-base font-medium sm:max-w-[260px]">
+                  {activeBook.title}
+                </h1>
               </div>
 
-              {/* 2-Page Spread toggle on Flip mode */}
-              {layoutMode === 'flip' && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSpreadMode((s) => (s === 'single' ? 'double' : 'single'))
-                  }
-                  title="Toggle 2-Page Spread (Wide Screens)"
-                  className={`hidden items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium lg:flex ${
-                    spreadMode === 'double'
-                      ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500'
-                      : 'opacity-75'
-                  }`}
-                  style={{ borderColor: spreadMode === 'double' ? undefined : 'var(--reader-border)' }}
+              {/* Center: Layout + Zoom + Pen Tools */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Flip vs Scroll Toggle */}
+                <div
+                  className="flex rounded-full border p-0.5"
+                  style={{ borderColor: 'var(--reader-border)' }}
                 >
-                  <Columns2 className="h-3.5 w-3.5" />
-                  <span>2-Page</span>
-                </button>
-              )}
-
-              {/* Zoom controls */}
-              <div
-                className="flex items-center rounded-lg border px-1 py-0.5"
-                style={{ borderColor: 'var(--reader-border)' }}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))
-                  }
-                  title="Zoom Out"
-                  className="rounded p-1 hover:bg-black/5"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom(1)}
-                  title="Reset Zoom"
-                  className="px-1.5 text-xs font-semibold tabular-nums"
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setZoom((z) => Math.min(3, Number((z + 0.15).toFixed(2))))
-                  }
-                  title="Zoom In"
-                  className="rounded p-1 hover:bg-black/5"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {/* S-Pen / Annotation Tools */}
-              <div className="flex items-center gap-0.5 rounded-lg bg-black/5 p-0.5 dark:bg-white/5">
-                <button
-                  type="button"
-                  onClick={() => setPenTool('none')}
-                  title="Select Text / Read"
-                  className={`rounded-md p-1.5 transition ${
-                    penTool === 'none'
-                      ? 'bg-indigo-600 text-white'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <MousePointer className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPenTool('highlighter')}
-                  title="Highlighter (or use S-Pen)"
-                  className={`rounded-md p-1.5 transition ${
-                    penTool === 'highlighter'
-                      ? 'bg-amber-500 text-white'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <Highlighter className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPenTool('pen')}
-                  title="Fine Pen (or use S-Pen)"
-                  className={`rounded-md p-1.5 transition ${
-                    penTool === 'pen'
-                      ? 'bg-indigo-600 text-white'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <Pen className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPenTool('eraser')}
-                  title="Eraser"
-                  className={`rounded-md p-1.5 transition ${
-                    penTool === 'eraser'
-                      ? 'bg-rose-600 text-white'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <Eraser className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {/* Pen Color & Size when drawing or autoSPen */}
-              {(penTool === 'pen' || penTool === 'highlighter') && (
-                <div className="flex items-center gap-1 rounded-lg border px-1.5 py-1" style={{ borderColor: 'var(--reader-border)' }}>
-                  {PEN_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setPenColor(c)}
-                      className={`h-4 w-4 rounded-full border ${
-                        penColor === c ? 'scale-125 border-indigo-600' : 'border-transparent'
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
                   <button
                     type="button"
-                    onClick={() => setPenSize((s) => (s % 3) + 1)}
-                    title="Stroke Size"
-                    className="ml-1 rounded px-1 text-[10px] font-bold opacity-75 hover:bg-black/5"
+                    onClick={() => setLayoutMode('scroll')}
+                    title="Scroll Down Mode"
+                    className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
+                    style={
+                      layoutMode === 'scroll'
+                        ? {
+                            backgroundColor: 'var(--reader-accent)',
+                            color: 'var(--reader-accent-text)',
+                          }
+                        : { opacity: 0.7 }
+                    }
                   >
-                    {penSize === 1 ? 'S' : penSize === 2 ? 'M' : 'L'}
+                    <ScrollText className="h-3.5 w-3.5" />
+                    <span className="hidden md:inline">Scroll</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleClearCurrentPageStrokes()}
-                    title="Clear page drawings"
-                    className="rounded p-0.5 text-rose-500 hover:bg-rose-500/10"
+                    onClick={() => setLayoutMode('flip')}
+                    title="Side Flip Mode"
+                    className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
+                    style={
+                      layoutMode === 'flip'
+                        ? {
+                            backgroundColor: 'var(--reader-accent)',
+                            color: 'var(--reader-accent-text)',
+                          }
+                        : { opacity: 0.7 }
+                    }
                   >
-                    <Trash className="h-3.5 w-3.5" />
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span className="hidden md:inline">Flip</span>
                   </button>
                 </div>
-              )}
-            </div>
 
-            {/* Right: Notes, Wordbook, Settings */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerTab('vocab');
-                  setDrawerOpen(true);
-                }}
-                title="Wordbook & Flashcards"
-                className="rounded-lg p-1.5 transition hover:bg-black/5"
-              >
-                <BookMarked className="h-4 w-4 text-indigo-500" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerTab('notes');
-                  setDrawerOpen(true);
-                }}
-                title="Notes & Highlights"
-                className="rounded-lg p-1.5 transition hover:bg-black/5"
-              >
-                <NotebookPen className="h-4 w-4 text-amber-500" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                title="Settings & Themes"
-                className="rounded-lg p-1.5 transition hover:bg-black/5"
-              >
-                <Settings className="h-4 w-4" />
-              </button>
-            </div>
-          </header>
+                {/* 2-Page Spread toggle on Flip mode */}
+                {layoutMode === 'flip' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpreadMode((s) => (s === 'single' ? 'double' : 'single'))
+                    }
+                    title="Toggle 2-Page Spread (Wide Screens)"
+                    className="hidden items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition lg:flex"
+                    style={
+                      spreadMode === 'double'
+                        ? {
+                            borderColor: 'var(--reader-accent)',
+                            backgroundColor: 'var(--reader-accent-soft)',
+                            color: 'var(--reader-accent)',
+                          }
+                        : { borderColor: 'var(--reader-border)', opacity: 0.8 }
+                    }
+                  >
+                    <Columns2 className="h-3.5 w-3.5" />
+                    <span>2-Page</span>
+                  </button>
+                )}
+
+                {/* Zoom controls */}
+                <div
+                  className="flex items-center rounded-full border px-1 py-0.5"
+                  style={{ borderColor: 'var(--reader-border)' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))
+                    }
+                    title="Zoom Out"
+                    className="rounded-full p-1 hover:bg-black/5"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoom(1)}
+                    title="Reset Zoom"
+                    className="px-1.5 text-xs font-semibold tabular-nums"
+                  >
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoom((z) => Math.min(3, Number((z + 0.15).toFixed(2))))
+                    }
+                    title="Zoom In"
+                    className="rounded-full p-1 hover:bg-black/5"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* S-Pen / Annotation Tools */}
+                <div
+                  className="flex items-center gap-0.5 rounded-full border p-0.5"
+                  style={{ borderColor: 'var(--reader-border)' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPenTool('none')}
+                    title="Select Text / Read"
+                    className="rounded-full p-1.5 transition"
+                    style={
+                      penTool === 'none'
+                        ? {
+                            backgroundColor: 'var(--reader-accent)',
+                            color: 'var(--reader-accent-text)',
+                          }
+                        : { opacity: 0.65 }
+                    }
+                  >
+                    <MousePointer className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPenTool('highlighter')}
+                    title="Highlighter (or use S-Pen)"
+                    className={`rounded-full p-1.5 transition ${
+                      penTool === 'highlighter'
+                        ? 'bg-amber-500 text-white'
+                        : 'opacity-65 hover:opacity-100'
+                    }`}
+                  >
+                    <Highlighter className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPenTool('pen')}
+                    title="Fine Pen (or use S-Pen)"
+                    className="rounded-full p-1.5 transition"
+                    style={
+                      penTool === 'pen'
+                        ? {
+                            backgroundColor: 'var(--reader-accent)',
+                            color: 'var(--reader-accent-text)',
+                          }
+                        : { opacity: 0.65 }
+                    }
+                  >
+                    <Pen className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPenTool('eraser')}
+                    title="Eraser"
+                    className={`rounded-full p-1.5 transition ${
+                      penTool === 'eraser'
+                        ? 'bg-rose-600 text-white'
+                        : 'opacity-65 hover:opacity-100'
+                    }`}
+                  >
+                    <Eraser className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Pen Color & Size */}
+                {(penTool === 'pen' || penTool === 'highlighter') && (
+                  <div
+                    className="flex items-center gap-1 rounded-full border px-2 py-1"
+                    style={{ borderColor: 'var(--reader-border)' }}
+                  >
+                    {PEN_COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setPenColor(c)}
+                        className={`h-3.5 w-3.5 rounded-full border transition ${
+                          penColor === c ? 'scale-125 border-current' : 'border-transparent'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setPenSize((s) => (s % 3) + 1)}
+                      title="Stroke Size"
+                      className="ml-0.5 rounded px-1 text-[10px] font-bold opacity-75 hover:bg-black/5"
+                    >
+                      {penSize === 1 ? 'S' : penSize === 2 ? 'M' : 'L'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleClearCurrentPageStrokes()}
+                      title="Clear page drawings"
+                      className="rounded p-0.5 text-rose-500 hover:bg-rose-500/10"
+                    >
+                      <Trash className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Right: Notes, Wordbook, Focus, Settings */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerTab('vocab');
+                    setDrawerOpen(true);
+                  }}
+                  title="Wordbook & Flashcards"
+                  className="rounded-full p-1.5 transition hover:bg-black/5"
+                  style={{ color: 'var(--reader-accent)' }}
+                >
+                  <BookMarked className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerTab('notes');
+                    setDrawerOpen(true);
+                  }}
+                  title="Notes & Highlights"
+                  className="rounded-full p-1.5 transition hover:bg-black/5"
+                  style={{ color: 'var(--reader-accent)' }}
+                >
+                  <NotebookPen className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZenMode(true)}
+                  title="Focus Mode (Hide Toolbars)"
+                  className="rounded-full p-1.5 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  title="Themes & Settings"
+                  className="rounded-full p-1.5 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              </div>
+            </header>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setZenMode(false)}
+              className="fixed right-4 top-3 z-40 rounded-full border px-3 py-1 text-xs font-medium shadow-md backdrop-blur-md transition hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--reader-surface)',
+                borderColor: 'var(--reader-border)',
+                color: 'var(--reader-text)',
+              }}
+            >
+              Show Controls
+            </button>
+          )}
 
           {/* Main Reader Canvas */}
           <main className="relative flex-1 overflow-hidden">
@@ -597,11 +654,10 @@ export function App() {
             {/* Floating Action Pill when text/paragraph is selected */}
             {selection && (
               <div
-                className="fixed z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border bg-zinc-900 px-2 py-1.5 text-xs font-semibold text-white shadow-2xl"
+                className="fixed z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#1c1917] p-1 text-xs font-semibold text-[#faf7f2] shadow-2xl ring-1 ring-white/15"
                 style={{
                   left: Math.min(window.innerWidth - 130, Math.max(130, selection.x)),
                   top: Math.max(64, selection.y - 52),
-                  borderColor: 'rgba(255,255,255,0.15)',
                 }}
               >
                 <button
@@ -609,7 +665,11 @@ export function App() {
                   onClick={() =>
                     void runLookup(selection.text, selection.contextSentence)
                   }
-                  className="flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 transition hover:bg-indigo-500"
+                  className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition hover:opacity-90"
+                  style={{
+                    backgroundColor: 'var(--reader-accent)',
+                    color: 'var(--reader-accent-text)',
+                  }}
                 >
                   <Languages className="h-3.5 w-3.5" />
                   <span>Meaning</span>
@@ -623,9 +683,9 @@ export function App() {
                     });
                     setSelection(null);
                   }}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-1 transition hover:bg-white/15"
+                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition hover:bg-white/10"
                 >
-                  <NotebookPen className="h-3.5 w-3.5 text-amber-400" />
+                  <NotebookPen className="h-3.5 w-3.5 text-amber-300" />
                   <span>Add to Notes</span>
                 </button>
               </div>
@@ -633,7 +693,7 @@ export function App() {
           </main>
 
           {/* Bottom Page Scrubber for PDF */}
-          {activeBook.format === 'pdf' && activeBook.totalPages > 1 && (
+          {!zenMode && activeBook.format === 'pdf' && activeBook.totalPages > 1 && (
             <footer
               className="flex items-center gap-3 border-t px-4 py-1.5 text-xs"
               style={{
@@ -650,15 +710,15 @@ export function App() {
                 max={activeBook.totalPages}
                 value={activeBook.currentPage}
                 onChange={(e) => handlePageChange(Number(e.target.value))}
-                className="flex-1 accent-indigo-600"
+                className="flex-1"
+                style={{ accentColor: 'var(--reader-accent)' }}
               />
               <button
                 type="button"
                 onClick={() => setZoom(1)}
                 title="Fit to Width"
-                className="hidden items-center gap-1 rounded px-2 py-0.5 font-medium opacity-70 hover:bg-black/5 hover:opacity-100 sm:flex"
+                className="hidden items-center gap-1 rounded-full px-2 py-0.5 font-medium opacity-70 hover:bg-black/5 hover:opacity-100 sm:flex"
               >
-                <Maximize2 className="h-3 w-3" />
                 <span>Fit</span>
               </button>
             </footer>

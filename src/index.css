@@ -1,48 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --reader-bg: #f8f5ef;
-  --reader-surface: #ffffff;
-  --reader-text: #1c1917;
-  --reader-muted: #78716c;
-  --reader-border: #e7e2d8;
-  --reader-accent: #4f46e5;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+
+  --reader-bg: #f3ece0;
+  --reader-surface: #fbf8f1;
+  --reader-elevated: #ffffff;
+  --reader-text: #2a2118;
+  --reader-muted: #786b5d;
+  --reader-border: #e4dac9;
+  --reader-accent: #9a4d26;
+  --reader-accent-soft: rgba(154, 77, 38, 0.1);
+  --reader-accent-text: #ffffff;
 }
 
 [data-theme="white"] {
-  --reader-bg: #f4f4f5;
+  --reader-bg: #f3f3f1;
   --reader-surface: #ffffff;
-  --reader-text: #18181b;
-  --reader-muted: #71717a;
-  --reader-border: #e4e4e7;
-  --reader-accent: #4f46e5;
+  --reader-elevated: #ffffff;
+  --reader-text: #161615;
+  --reader-muted: #6e6d68;
+  --reader-border: #e3e2de;
+  --reader-accent: #1e40af;
+  --reader-accent-soft: rgba(30, 64, 175, 0.08);
+  --reader-accent-text: #ffffff;
 }
 
 [data-theme="sepia"] {
-  --reader-bg: #f2eadc;
-  --reader-surface: #fbf6ec;
-  --reader-text: #3b2f23;
-  --reader-muted: #7a6855;
-  --reader-border: #e3d6c1;
-  --reader-accent: #b45309;
+  --reader-bg: #f3ece0;
+  --reader-surface: #fbf8f1;
+  --reader-elevated: #fffdf8;
+  --reader-text: #2a2118;
+  --reader-muted: #786b5d;
+  --reader-border: #e4dac9;
+  --reader-accent: #9a4d26;
+  --reader-accent-soft: rgba(154, 77, 38, 0.1);
+  --reader-accent-text: #ffffff;
 }
 
 [data-theme="gray"] {
-  --reader-bg: #e5e7eb;
-  --reader-surface: #f3f4f6;
-  --reader-text: #1f2937;
-  --reader-muted: #6b7280;
-  --reader-border: #d1d5db;
-  --reader-accent: #4338ca;
+  --reader-bg: #e3e5e8;
+  --reader-surface: #f1f2f4;
+  --reader-elevated: #f9fafb;
+  --reader-text: #1e232a;
+  --reader-muted: #636b75;
+  --reader-border: #cfd4dc;
+  --reader-accent: #2c4a6e;
+  --reader-accent-soft: rgba(44, 74, 110, 0.1);
+  --reader-accent-text: #ffffff;
 }
 
 [data-theme="dark"] {
-  --reader-bg: #000000;
-  --reader-surface: #111113;
-  --reader-text: #e4e4e7;
-  --reader-muted: #a1a1aa;
+  --reader-bg: #0b0b0c;
+  --reader-surface: #141416;
+  --reader-elevated: #1c1c1f;
+  --reader-text: #e7e5e0;
+  --reader-muted: #93908a;
   --reader-border: #27272a;
-  --reader-accent: #818cf8;
+  --reader-accent: #d98a4e;
+  --reader-accent-soft: rgba(217, 138, 78, 0.14);
+  --reader-accent-text: #14110f;
 }
 
 html,
@@ -51,16 +69,48 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--reader-bg);
   color: var(--reader-text);
   overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Tactile book cover spine & paper sheen */
+.book-cover-card {
+  position: relative;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.08),
+    0 10px 22px -6px rgba(28, 22, 16, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.book-cover-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(255, 255, 255, 0.16) 35%,
+    rgba(0, 0, 0, 0.1) 70%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  pointer-events: none;
 }
 
 /* PDF.js Text Layer styles for crisp selection */
 .pdf-page-container {
   position: relative;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.08),
+    0 14px 34px -8px rgba(24, 20, 14, 0.22);
   background: white;
   user-select: text;
   -webkit-user-select: text;
@@ -71,7 +121,7 @@ body,
 }
 
 [data-theme="sepia"] .pdf-page-canvas {
-  filter: sepia(0.28) brightness(0.97);
+  filter: sepia(0.22) brightness(0.98);
 }
 
 .textLayer {
@@ -118,14 +168,18 @@ body,
 }
 
 .textLayer ::selection {
-  background: rgba(79, 70, 229, 0.3);
+  background: rgba(154, 77, 38, 0.26);
   color: transparent;
+}
+
+[data-theme="dark"] .textLayer ::selection {
+  background: rgba(217, 138, 78, 0.35);
 }
 
 /* Smooth custom scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -133,10 +187,10 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 113, 108, 0.35);
+  background: rgba(120, 107, 93, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 113, 108, 0.55);
+  background: rgba(120, 107, 93, 0.5);
 }
