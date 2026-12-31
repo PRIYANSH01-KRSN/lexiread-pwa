@@ -6,6 +6,7 @@ import {
   Columns2,
   Eraser,
   Gauge,
+  HelpCircle,
   Highlighter,
   Image,
   Languages,
@@ -41,6 +42,7 @@ import { DictionaryCard } from './components/DictionaryCard';
 import { NotesAndWordbookDrawer } from './components/NotesAndWordbookDrawer';
 import { AddNoteModal } from './components/AddNoteModal';
 import { SettingsModal } from './components/SettingsModal';
+import { QuickTipsModal } from './components/QuickTipsModal';
 import { SpeedTrainerModal } from './components/SpeedTrainerModal';
 import { getActiveWpm, setActiveWpm } from './services/speedProfiles';
 
@@ -57,9 +59,9 @@ export function App() {
   const [notes, setNotes] = useState<BookNote[]>([]);
   const [vocab, setVocab] = useState<VocabEntry[]>([]);
 
-  // Reader preferences
+  // Reader preferences — Kindle Night (OLED Black) + Literata default
   const [theme, setTheme] = useState<ReaderTheme>(
-    () => (localStorage.getItem('lexiread_theme') as ReaderTheme) || 'sepia'
+    () => (localStorage.getItem('readdeck_theme') as ReaderTheme) || 'dark'
   );
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(
     () => (localStorage.getItem('lexiread_layout') as LayoutMode) || 'scroll'
@@ -104,12 +106,13 @@ export function App() {
   );
   const [warmth, setWarmth] = useState<number>(() => {
     const raw = localStorage.getItem('readdeck_warmth');
-    return raw ? Number(raw) : 0;
+    return raw ? Number(raw) : 100;
   });
   const [brightness, setBrightness] = useState<number>(() => {
     const raw = localStorage.getItem('readdeck_brightness');
     return raw ? Number(raw) : 100;
   });
+  const [tipsOpen, setTipsOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-comic', String(comicMode));
@@ -138,7 +141,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('lexiread_theme', theme);
+    localStorage.setItem('readdeck_theme', theme);
 
     // Explicitly tell Android Chrome / Samsung Internet NOT to override our theme with Force Dark
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
@@ -373,6 +376,7 @@ export function App() {
           }}
           onOpenSpeedTrainer={() => setSpeedTrainerOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenTips={() => setTipsOpen(true)}
         />
       ) : (
         <div
@@ -692,6 +696,14 @@ export function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setTipsOpen(true)}
+                  title="Quick Guide & Tips"
+                  className="btn-icon p-2 opacity-80 shrink-0"
+                >
+                  <HelpCircle className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSettingsOpen(true)}
                   title="Themes & Settings"
                   className="btn-icon p-2 opacity-80"
@@ -909,13 +921,16 @@ export function App() {
         </div>
       )}
 
+      {/* Quick Tips Modal */}
+      <QuickTipsModal open={tipsOpen} onClose={() => setTipsOpen(false)} />
+
       {/* Non-blocking Kindle Warm Light & Screen Dimmer Overlays */}
       {warmth > 0 && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-[900]"
           style={{
-            backgroundColor: `rgba(255, 165, 50, ${(warmth / 100) * 0.42})`,
+            backgroundColor: `rgba(255, 175, 70, ${(warmth / 100) * 0.16})`,
             mixBlendMode: 'multiply',
           }}
         />

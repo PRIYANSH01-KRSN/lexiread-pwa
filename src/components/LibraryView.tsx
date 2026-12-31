@@ -4,6 +4,7 @@ import {
   BookMarked,
   Download,
   Gauge,
+  HelpCircle,
   NotebookPen,
   Plus,
   SlidersHorizontal,
@@ -27,6 +28,7 @@ interface LibraryViewProps {
   onOpenDrawer: (tab: 'notes' | 'vocab') => void;
   onOpenSpeedTrainer: () => void;
   onOpenSettings: () => void;
+  onOpenTips: () => void;
 }
 
 // Curated scholarly bookcloth palettes (Penguin Clothbound / Folio Society inspired)
@@ -61,6 +63,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onOpenDrawer,
   onOpenSpeedTrainer,
   onOpenSettings,
+  onOpenTips,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -197,6 +200,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               {notesCount > 0 && (
                 <span className="font-mono-meta text-[10px] opacity-65">{notesCount}</span>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenTips}
+              className="btn-surface px-3 py-2 text-xs"
+              title="Quick Guide & Tips"
+            >
+              <HelpCircle className="h-3.5 w-3.5" style={{ color: 'var(--reader-accent)' }} />
+              <span className="hidden sm:inline">Tips</span>
             </button>
             <button
               type="button"

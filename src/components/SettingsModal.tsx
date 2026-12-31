@@ -172,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <input
                 type="range"
                 min={0}
-                max={55}
+                max={100}
                 value={warmth}
                 onChange={(e) => onWarmthChange(Number(e.target.value))}
                 className="w-full cursor-pointer"
