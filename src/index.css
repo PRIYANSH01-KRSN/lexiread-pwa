@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+:root {
+  --reader-bg: #f8f5ef;
+  --reader-surface: #ffffff;
+  --reader-text: #1c1917;
+  --reader-muted: #78716c;
+  --reader-border: #e7e2d8;
+  --reader-accent: #4f46e5;
+}
+
+[data-theme="white"] {
+  --reader-bg: #f4f4f5;
+  --reader-surface: #ffffff;
+  --reader-text: #18181b;
+  --reader-muted: #71717a;
+  --reader-border: #e4e4e7;
+  --reader-accent: #4f46e5;
+}
+
+[data-theme="sepia"] {
+  --reader-bg: #f2eadc;
+  --reader-surface: #fbf6ec;
+  --reader-text: #3b2f23;
+  --reader-muted: #7a6855;
+  --reader-border: #e3d6c1;
+  --reader-accent: #b45309;
+}
+
+[data-theme="gray"] {
+  --reader-bg: #e5e7eb;
+  --reader-surface: #f3f4f6;
+  --reader-text: #1f2937;
+  --reader-muted: #6b7280;
+  --reader-border: #d1d5db;
+  --reader-accent: #4338ca;
+}
+
+[data-theme="dark"] {
+  --reader-bg: #000000;
+  --reader-surface: #111113;
+  --reader-text: #e4e4e7;
+  --reader-muted: #a1a1aa;
+  --reader-border: #27272a;
+  --reader-accent: #818cf8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--reader-bg);
+  color: var(--reader-text);
+  overscroll-behavior: none;
+}
+
+/* PDF.js Text Layer styles for crisp selection */
+.pdf-page-container {
+  position: relative;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  background: white;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+[data-theme="dark"] .pdf-page-canvas {
+  filter: invert(0.92) hue-rotate(180deg) contrast(0.95);
+}
+
+[data-theme="sepia"] .pdf-page-canvas {
+  filter: sepia(0.28) brightness(0.97);
+}
+
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+
+.textLayer span,
+.textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+
+.textLayer ::selection {
+  background: rgba(79, 70, 229, 0.28);
+  color: transparent;
+}
+
+/* Smooth custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 113, 108, 0.55);
+}
