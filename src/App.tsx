@@ -7,6 +7,7 @@ import {
   Eraser,
   Gauge,
   Highlighter,
+  Image,
   Languages,
   Maximize2,
   MousePointer,
@@ -93,6 +94,14 @@ export function App() {
   const [pacerActive, setPacerActive] = useState(false);
   const [pacerWpm, setPacerWpm] = useState<number>(() => getActiveWpm());
   const [speedTrainerOpen, setSpeedTrainerOpen] = useState(false);
+  const [comicMode, setComicMode] = useState<boolean>(
+    () => localStorage.getItem('readdeck_comic_mode') === 'true'
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-comic', String(comicMode));
+    localStorage.setItem('readdeck_comic_mode', String(comicMode));
+  }, [comicMode]);
 
   // PWA install prompt
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -327,7 +336,7 @@ export function App() {
           {/* Reader Top Toolbar (hidden in Zen Focus Mode) */}
           {!zenMode ? (
             <header
-              className="z-30 flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2"
+              className="no-scrollbar z-30 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b px-3 py-2 sm:flex-wrap sm:overflow-visible sm:px-3.5"
               style={{
                 backgroundColor: 'var(--reader-surface)',
                 borderColor: 'var(--reader-border)',
@@ -535,9 +544,29 @@ export function App() {
                 {activeBook.format === 'pdf' && (
                   <button
                     type="button"
+                    onClick={() => setComicMode((c) => !c)}
+                    title="Comic / Art Mode (Original Colors + Seamless Scroll)"
+                    className="btn-surface px-2.5 py-1 text-xs shrink-0"
+                    style={
+                      comicMode
+                        ? {
+                            backgroundColor: 'var(--reader-accent)',
+                            color: 'var(--reader-accent-text)',
+                            borderColor: 'var(--reader-accent)',
+                          }
+                        : undefined
+                    }
+                  >
+                    <Image className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Comic</span>
+                  </button>
+                )}
+                {activeBook.format === 'pdf' && (
+                  <button
+                    type="button"
                     onClick={() => setPacerActive((p) => !p)}
                     title={`Word-by-Word Reading Pointer (${pacerWpm} WPM)`}
-                    className="btn-surface px-2.5 py-1 text-xs"
+                    className="btn-surface px-2.5 py-1 text-xs shrink-0"
                     style={
                       pacerActive
                         ? {

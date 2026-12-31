@@ -365,6 +365,29 @@ body::before {
   filter: sepia(0.22) brightness(0.98);
 }
 
+/* Comic / Original Color mode: keep artwork, manga, and photos 100% true */
+[data-comic="true"] .pdf-page-canvas {
+  filter: none !important;
+}
+
+[data-comic="true"] .pdf-page-container {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: none;
+}
+
+/* Hide scrollbars on sleek mobile horizontal toolbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .textLayer {
   position: absolute;
   inset: 0;

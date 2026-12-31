@@ -211,14 +211,15 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
       {activeWordRect && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute z-20 rounded-sm transition-all duration-100"
+          className="pointer-events-none absolute left-0 top-0 z-20 rounded-sm"
           style={{
-            left: `${activeWordRect.left - 2}px`,
-            top: `${activeWordRect.top - 1}px`,
+            transform: `translate3d(${activeWordRect.left - 2}px, ${activeWordRect.top - 1}px, 0)`,
             width: `${activeWordRect.width + 4}px`,
             height: `${activeWordRect.height + 2}px`,
             backgroundColor: 'rgba(245, 158, 11, 0.34)',
             borderBottom: '2.5px solid var(--reader-accent)',
+            willChange: 'transform, width, height',
+            transition: 'transform 90ms linear, width 90ms linear',
           }}
         />
       )}
@@ -655,7 +656,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="relative h-full w-full overflow-auto px-2 py-4 outline-none"
+      className="relative h-full w-full overflow-auto px-0 sm:px-2 py-1 sm:py-4 outline-none"
       style={{ touchAction: penTool === 'none' ? 'pan-x pan-y' : 'pan-y' }}
     >
       {layoutMode === 'scroll' ? (
