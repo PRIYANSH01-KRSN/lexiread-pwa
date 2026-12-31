@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'LexiRead — Smart Book Reader & Dictionary',
-        short_name: 'LexiRead',
+        name: 'ReadDeck — Smart Book Reader & Notes',
+        short_name: 'ReadDeck',
         description:
           'Offline-first PDF & EPUB reader with instant Google-style English + Hindi meanings, S-Pen annotation, and smart notes.',
         theme_color: '#1e1b4b',

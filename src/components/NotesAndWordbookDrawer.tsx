@@ -41,7 +41,7 @@ export const NotesAndWordbookDrawer: React.FC<NotesAndWordbookDrawerProps> = ({
 
   const exportNotesMarkdown = () => {
     const lines = [
-      `# ${bookTitle ? `Notes — ${bookTitle}` : 'LexiRead Notes'}`,
+      `# ${bookTitle ? `Notes — ${bookTitle}` : 'ReadDeck Notes'}`,
       `Exported on ${new Date().toLocaleDateString()}`,
       '',
     ];
@@ -55,7 +55,7 @@ export const NotesAndWordbookDrawer: React.FC<NotesAndWordbookDrawerProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lexiread-notes-${Date.now()}.md`;
+    a.download = `readdeck-notes-${Date.now()}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -79,7 +79,7 @@ export const NotesAndWordbookDrawer: React.FC<NotesAndWordbookDrawerProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lexiread-wordbook-${Date.now()}.csv`;
+    a.download = `readdeck-wordbook-${Date.now()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

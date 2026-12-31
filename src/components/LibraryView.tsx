@@ -145,7 +145,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           <div>
             <div className="flex items-baseline gap-2.5">
               <h1 className="font-editorial text-3xl font-semibold tracking-tight sm:text-4xl">
-                LexiRead
+                ReadDeck
               </h1>
               <span
                 className="text-xs font-medium tracking-wide uppercase"

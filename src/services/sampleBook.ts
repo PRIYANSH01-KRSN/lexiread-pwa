@@ -6,7 +6,7 @@ import type { BookRecord } from '../types';
  */
 function buildSamplePdfBytes(): ArrayBuffer {
   const page1Lines = [
-    'LexiRead Interactive Guide',
+    'ReadDeck Interactive Guide',
     '',
     'Welcome to your smart, distraction-free book reader.',
     'Tap or select any unfamiliar word to see its Google-style',
@@ -95,8 +95,8 @@ export function createSampleBook(): BookRecord {
   const fileData = buildSamplePdfBytes();
   const now = Date.now();
   return {
-    id: 'sample-lexiread-guide',
-    title: 'LexiRead Interactive Guide',
+    id: 'sample-readdeck-guide',
+    title: 'ReadDeck Interactive Guide',
     author: 'Built-in Sample',
     format: 'pdf',
     fileData,
