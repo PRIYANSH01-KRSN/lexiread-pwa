@@ -198,28 +198,24 @@ export function App() {
     await reloadLibraryData();
   };
 
-  const handleTotalPages = useCallback(
-    (total: number) => {
-      if (!activeBook) return;
-      if (activeBook.totalPages !== total) {
-        setActiveBook((prev) => (prev ? { ...prev, totalPages: total } : prev));
-        void dbService.updateBookProgress(activeBook.id, { totalPages: total });
-      }
-    },
-    [activeBook]
-  );
+  const handleTotalPages = useCallback((total: number) => {
+    setActiveBook((prev) => {
+      if (!prev || prev.totalPages === total) return prev;
+      void dbService.updateBookProgress(prev.id, { totalPages: total });
+      return { ...prev, totalPages: total };
+    });
+  }, []);
 
-  const handlePageChange = useCallback(
-    (page: number) => {
-      if (!activeBook) return;
-      setActiveBook((prev) => (prev ? { ...prev, currentPage: page } : prev));
-      void dbService.updateBookProgress(activeBook.id, {
+  const handlePageChange = useCallback((page: number) => {
+    setActiveBook((prev) => {
+      if (!prev || prev.currentPage === page) return prev;
+      void dbService.updateBookProgress(prev.id, {
         currentPage: page,
         lastOpenedAt: Date.now(),
       });
-    },
-    [activeBook]
-  );
+      return { ...prev, currentPage: page };
+    });
+  }, []);
 
   const handleEpubCfiChange = useCallback(
     (cfi: string, progressPct: number) => {

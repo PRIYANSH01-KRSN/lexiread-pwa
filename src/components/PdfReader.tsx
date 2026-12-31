@@ -79,9 +79,11 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
-  const [isNearViewport, setIsNearViewport] = useState(true);
+  const [isNearViewport, setIsNearViewport] = useState(pageNumber <= 2);
   const [dims, setDims] = useState({ width: 600, height: 800 });
   const [penActive, setPenActive] = useState(false);
+  const onVisibleRef = useRef(onVisible);
+  onVisibleRef.current = onVisible;
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -91,16 +93,16 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
       (entries) => {
         for (const entry of entries) {
           setIsNearViewport(entry.isIntersecting);
-          if (entry.isIntersecting && entry.intersectionRatio > 0.35 && onVisible) {
-            onVisible(pageNumber);
+          if (entry.isIntersecting && entry.intersectionRatio > 0.35) {
+            onVisibleRef.current?.(pageNumber);
           }
         }
       },
-      { rootMargin: '400px 0px', threshold: [0.1, 0.4] }
+      { rootMargin: '350px 0px', threshold: [0.05, 0.38] }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [pageNumber, onVisible]);
+  }, [pageNumber]);
 
   useEffect(() => {
     if (!isNearViewport) return;
@@ -263,6 +265,9 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const wheelFlipCooldownRef = useRef<number>(0);
 
+  const onTotalPagesRef = useRef(onTotalPages);
+  onTotalPagesRef.current = onTotalPages;
+
   useEffect(() => {
     let cancelled = false;
     setError(null);
@@ -278,7 +283,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
         }
         setPdfDoc(doc);
         setTotalPages(doc.numPages);
-        onTotalPages(doc.numPages);
+        onTotalPagesRef.current(doc.numPages);
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Failed to open PDF');
@@ -290,7 +295,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [fileData, onTotalPages]);
+  }, [fileData]);
 
   // Measure container width
   useEffect(() => {
