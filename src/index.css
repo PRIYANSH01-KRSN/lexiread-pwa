@@ -83,22 +83,23 @@
 }
 
 [data-theme="dark"] {
-  --reader-bg: #0f0e0c;
-  --reader-surface: #171512;
-  --reader-elevated: #1f1d19;
-  --reader-hover: rgba(235, 229, 218, 0.07);
-  --reader-text: #ebe5da;
-  --reader-muted: #9e9688;
-  --reader-border: #2e2a24;
-  --reader-border-strong: #474137;
+  /* True Kindle OLED Black — zero backlight glow on Samsung Tab & phones */
+  --reader-bg: #000000;
+  --reader-surface: #0b0b0a;
+  --reader-elevated: #151412;
+  --reader-hover: rgba(216, 211, 200, 0.08);
+  --reader-text: #d8d3c8;
+  --reader-muted: #8f8a7f;
+  --reader-border: #24221e;
+  --reader-border-strong: #3a362f;
   --reader-accent: #d98a4e;
   --reader-accent-hover: #e69d63;
   --reader-accent-soft: rgba(217, 138, 78, 0.14);
-  --reader-accent-text: #14100b;
+  --reader-accent-text: #120e0a;
   --reader-brass: #e09f5a;
-  --reader-ink-btn: #ebe5da;
-  --reader-ink-btn-text: #12100d;
-  --reader-bevel: rgba(255, 255, 255, 0.06);
+  --reader-ink-btn: #d8d3c8;
+  --reader-ink-btn-text: #0b0a08;
+  --reader-bevel: rgba(255, 255, 255, 0.05);
 }
 
 html,

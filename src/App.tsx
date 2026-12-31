@@ -10,11 +10,13 @@ import {
   Image,
   Languages,
   Maximize2,
+  Moon,
   MousePointer,
   NotebookPen,
   Pen,
   ScrollText,
   Settings,
+  Sun,
   Trash,
   ZoomIn,
   ZoomOut,
@@ -97,11 +99,34 @@ export function App() {
   const [comicMode, setComicMode] = useState<boolean>(
     () => localStorage.getItem('readdeck_comic_mode') === 'true'
   );
+  const [readingFont, setReadingFont] = useState<string>(
+    () => localStorage.getItem('readdeck_font') || 'literata'
+  );
+  const [warmth, setWarmth] = useState<number>(() => {
+    const raw = localStorage.getItem('readdeck_warmth');
+    return raw ? Number(raw) : 0;
+  });
+  const [brightness, setBrightness] = useState<number>(() => {
+    const raw = localStorage.getItem('readdeck_brightness');
+    return raw ? Number(raw) : 100;
+  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-comic', String(comicMode));
     localStorage.setItem('readdeck_comic_mode', String(comicMode));
   }, [comicMode]);
+
+  useEffect(() => {
+    localStorage.setItem('readdeck_font', readingFont);
+  }, [readingFont]);
+
+  useEffect(() => {
+    localStorage.setItem('readdeck_warmth', String(warmth));
+  }, [warmth]);
+
+  useEffect(() => {
+    localStorage.setItem('readdeck_brightness', String(brightness));
+  }, [brightness]);
 
   // PWA install prompt
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -626,6 +651,15 @@ export function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setTheme((t) => (t === 'dark' ? 'sepia' : 'dark'))}
+                  title={theme === 'dark' ? 'Switch to Warm Day Mode' : 'Switch to Kindle Night (OLED Black)'}
+                  className="btn-icon p-2 shrink-0"
+                  style={{ color: 'var(--reader-accent)' }}
+                >
+                  {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSettingsOpen(true)}
                   title="Themes & Settings"
                   className="btn-icon p-2 opacity-80"
@@ -676,6 +710,7 @@ export function App() {
                 layoutMode={layoutMode}
                 spreadMode={spreadMode}
                 theme={theme}
+                readingFont={readingFont}
                 zoom={zoom}
                 penTool={penTool}
                 penColor={penColor}
@@ -824,10 +859,37 @@ export function App() {
         open={settingsOpen}
         theme={theme}
         autoSPen={autoSPen}
+        readingFont={readingFont}
+        warmth={warmth}
+        brightness={brightness}
         onThemeChange={setTheme}
         onAutoSPenChange={setAutoSPen}
+        onReadingFontChange={setReadingFont}
+        onWarmthChange={setWarmth}
+        onBrightnessChange={setBrightness}
         onClose={() => setSettingsOpen(false)}
       />
+
+      {/* Non-blocking Kindle Warm Light & Screen Dimmer Overlays */}
+      {warmth > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[900]"
+          style={{
+            backgroundColor: `rgba(255, 165, 50, ${(warmth / 100) * 0.42})`,
+            mixBlendMode: 'multiply',
+          }}
+        />
+      )}
+      {brightness < 100 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[901]"
+          style={{
+            backgroundColor: `rgba(0, 0, 0, ${(100 - brightness) / 100})`,
+          }}
+        />
+      )}
 
       {/* Reading Speed Trainer & Profiles Modal */}
       <SpeedTrainerModal

@@ -12,6 +12,7 @@ interface EpubReaderProps {
   layoutMode: LayoutMode;
   spreadMode: SpreadMode;
   theme: ReaderTheme;
+  readingFont?: string;
   zoom: number;
   penTool: PenTool;
   penColor: string;
@@ -24,10 +25,17 @@ interface EpubReaderProps {
 }
 
 const THEME_STYLES: Record<ReaderTheme, { bg: string; color: string }> = {
-  white: { bg: '#ffffff', color: '#18181b' },
-  sepia: { bg: '#fbf6ec', color: '#3b2f23' },
-  gray: { bg: '#f3f4f6', color: '#1f2937' },
-  dark: { bg: '#09090b', color: '#e4e4e7' },
+  white: { bg: '#faf9f6', color: '#121211' },
+  sepia: { bg: '#fbf7ee', color: '#1c1712' },
+  gray: { bg: '#f1f2f3', color: '#171b22' },
+  dark: { bg: '#000000', color: '#d8d3c8' },
+};
+
+const FONT_STACKS: Record<string, string> = {
+  literata: "'Literata', Georgia, serif",
+  crimson: "'Crimson Pro', Georgia, serif",
+  sans: "'Plus Jakarta Sans', system-ui, sans-serif",
+  atkinson: "'Atkinson Hyperlegible', system-ui, sans-serif",
 };
 
 export const EpubReader: React.FC<EpubReaderProps> = ({
@@ -37,6 +45,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
   layoutMode,
   spreadMode,
   theme,
+  readingFont = 'literata',
   zoom,
   penTool,
   penColor,
@@ -98,19 +107,21 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
       renditionRef.current = rendition;
 
       const t = THEME_STYLES[theme];
+      const fontStack = FONT_STACKS[readingFont] || FONT_STACKS.literata;
       rendition.themes.default({
         body: {
           background: `${t.bg} !important`,
           color: `${t.color} !important`,
-          'font-family': "Georgia, 'Times New Roman', serif !important",
-          'line-height': '1.65 !important',
-          padding: '20px 28px !important',
+          'font-family': `${fontStack} !important`,
+          'line-height': '1.72 !important',
+          padding: '24px 28px !important',
         },
         'p, div, span, li': {
           color: `${t.color} !important`,
+          'font-family': `${fontStack} !important`,
         },
         a: {
-          color: '#6366f1 !important',
+          color: '#d98a4e !important',
         },
       });
       rendition.themes.fontSize(`${Math.round(zoom * 100)}%`);
@@ -173,24 +184,26 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fileData, layoutMode, spreadMode]);
 
-  // Update theme dynamically without reloading book
+  // Update theme and font dynamically without reloading book
   useEffect(() => {
     const rendition = renditionRef.current;
     if (!rendition) return;
     const t = THEME_STYLES[theme];
+    const fontStack = FONT_STACKS[readingFont] || FONT_STACKS.literata;
     rendition.themes.default({
       body: {
         background: `${t.bg} !important`,
         color: `${t.color} !important`,
-        'font-family': "Georgia, 'Times New Roman', serif !important",
-        'line-height': '1.65 !important',
-        padding: '20px 28px !important',
+        'font-family': `${fontStack} !important`,
+        'line-height': '1.72 !important',
+        padding: '24px 28px !important',
       },
       'p, div, span, li': {
         color: `${t.color} !important`,
+        'font-family': `${fontStack} !important`,
       },
     });
-  }, [theme]);
+  }, [theme, readingFont]);
 
   // Update font size / zoom dynamically
   useEffect(() => {

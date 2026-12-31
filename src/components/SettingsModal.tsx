@@ -1,29 +1,48 @@
 import React, { useState } from 'react';
-import { PenTool, Settings, Sparkles, X } from 'lucide-react';
+import { PenTool, Settings, Sparkles, Sun, X } from 'lucide-react';
 import type { ReaderTheme } from '../types';
 
 interface SettingsModalProps {
   open: boolean;
   theme: ReaderTheme;
   autoSPen: boolean;
+  readingFont: string;
+  warmth: number; // 0..55
+  brightness: number; // 45..100
   onThemeChange: (t: ReaderTheme) => void;
   onAutoSPenChange: (v: boolean) => void;
+  onReadingFontChange: (f: string) => void;
+  onWarmthChange: (w: number) => void;
+  onBrightnessChange: (b: number) => void;
   onClose: () => void;
 }
 
 const THEMES: { id: ReaderTheme; label: string; bg: string; text: string }[] = [
-  { id: 'white', label: 'Crisp White', bg: '#ffffff', text: '#18181b' },
-  { id: 'sepia', label: 'Warm Sepia', bg: '#fbf6ec', text: '#3b2f23' },
-  { id: 'gray', label: 'Soft Gray', bg: '#f3f4f6', text: '#1f2937' },
-  { id: 'dark', label: 'AMOLED Dark', bg: '#09090b', text: '#e4e4e7' },
+  { id: 'sepia', label: 'Warm Parchment', bg: '#fbf7ee', text: '#1c1712' },
+  { id: 'white', label: 'Gallery Cotton', bg: '#faf9f6', text: '#121211' },
+  { id: 'gray', label: 'Archival Slate', bg: '#f1f2f3', text: '#171b22' },
+  { id: 'dark', label: 'Kindle Night (OLED)', bg: '#000000', text: '#d8d3c8' },
+];
+
+const FONTS = [
+  { id: 'literata', label: 'Literata', sub: 'Kindle-style', family: "'Literata', Georgia, serif" },
+  { id: 'crimson', label: 'Crimson Pro', sub: 'Classic print', family: "'Crimson Pro', Georgia, serif" },
+  { id: 'sans', label: 'Plus Jakarta', sub: 'Clean modern', family: "'Plus Jakarta Sans', sans-serif" },
+  { id: 'atkinson', label: 'Atkinson', sub: 'Easy-read', family: "'Atkinson Hyperlegible', sans-serif" },
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   theme,
   autoSPen,
+  readingFont,
+  warmth,
+  brightness,
   onThemeChange,
   onAutoSPenChange,
+  onReadingFontChange,
+  onWarmthChange,
+  onBrightnessChange,
   onClose,
 }) => {
   const [geminiKey, setGeminiKey] = useState(
@@ -44,19 +63,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
       <div
-        className="animate-folio w-full max-w-md border p-6 shadow-2xl"
+        className="animate-folio max-h-[88vh] w-full max-w-md overflow-y-auto border p-6 shadow-2xl"
         style={{
           backgroundColor: 'var(--reader-elevated)',
           borderColor: 'var(--reader-border-strong)',
           color: 'var(--reader-text)',
         }}
       >
-        <div className="mb-5 flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--reader-border)' }}>
+        <div
+          className="mb-5 flex items-center justify-between border-b pb-3"
+          style={{ borderColor: 'var(--reader-border)' }}
+        >
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4" style={{ color: 'var(--reader-accent)' }} />
-            <span className="font-display text-2xl font-semibold">Reader Preferences</span>
+            <span className="font-display text-2xl font-semibold">Reader Comfort</span>
           </div>
           <button
             type="button"
@@ -70,7 +92,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="space-y-5">
           {/* Theme Picker */}
           <div>
-            <p className="font-mono-meta mb-2.5 text-[10px] uppercase tracking-[0.18em]" style={{ color: 'var(--reader-muted)' }}>
+            <p
+              className="font-mono-meta mb-2.5 text-[10px] uppercase tracking-[0.18em]"
+              style={{ color: 'var(--reader-muted)' }}
+            >
               Paper &amp; Ink Theme
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -94,6 +119,80 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span>{t.label}</span>
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Kindle Reading Font Picker */}
+          <div>
+            <p
+              className="font-mono-meta mb-2.5 text-[10px] uppercase tracking-[0.18em]"
+              style={{ color: 'var(--reader-muted)' }}
+            >
+              Book Font (EPUB &amp; Notes)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {FONTS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => onReadingFontChange(f.id)}
+                  className="cursor-pointer border px-3 py-2 text-left transition"
+                  style={{
+                    backgroundColor:
+                      readingFont === f.id ? 'var(--reader-accent-soft)' : 'var(--reader-surface)',
+                    borderColor:
+                      readingFont === f.id ? 'var(--reader-accent)' : 'var(--reader-border)',
+                  }}
+                >
+                  <p className="text-sm font-medium" style={{ fontFamily: f.family }}>
+                    {f.label}
+                  </p>
+                  <p className="text-[10px]" style={{ color: 'var(--reader-muted)' }}>
+                    {f.sub}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Kindle Warm Light & Dimmer */}
+          <div
+            className="space-y-3 border p-3.5"
+            style={{ borderColor: 'var(--reader-border)' }}
+          >
+            <div className="flex items-center gap-1.5 text-xs font-semibold">
+              <Sun className="h-3.5 w-3.5" style={{ color: 'var(--reader-accent)' }} />
+              <span>Kindle Warm Light &amp; Dimmer</span>
+            </div>
+            <div>
+              <div className="mb-1 flex justify-between text-[11px]" style={{ color: 'var(--reader-muted)' }}>
+                <span>Warmth (Blue-Light Filter)</span>
+                <span className="font-mono-meta">{warmth}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={55}
+                value={warmth}
+                onChange={(e) => onWarmthChange(Number(e.target.value))}
+                className="w-full cursor-pointer"
+                style={{ accentColor: 'var(--reader-accent)' }}
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex justify-between text-[11px]" style={{ color: 'var(--reader-muted)' }}>
+                <span>Screen Dimmer</span>
+                <span className="font-mono-meta">{brightness}%</span>
+              </div>
+              <input
+                type="range"
+                min={45}
+                max={100}
+                value={brightness}
+                onChange={(e) => onBrightnessChange(Number(e.target.value))}
+                className="w-full cursor-pointer"
+                style={{ accentColor: 'var(--reader-accent)' }}
+              />
             </div>
           </div>
 
