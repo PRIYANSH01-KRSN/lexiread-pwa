@@ -555,6 +555,27 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     });
   }, [currentPage, onTextSelect]);
 
+  // Listen to selectionchange so Android/Samsung Tab long-press & handle drags show our bar IMMEDIATELY
+  useEffect(() => {
+    let timer = 0;
+    const handleSelectionChange = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) return;
+        const container = containerRef.current;
+        if (container && sel.anchorNode && container.contains(sel.anchorNode)) {
+          emitSelection();
+        }
+      }, 180);
+    };
+    document.addEventListener('selectionchange', handleSelectionChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('selectionchange', handleSelectionChange);
+    };
+  }, [emitSelection]);
+
   // Ctrl/Pinch + Wheel zoom AND Two-finger horizontal trackpad swipe in Flip mode
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey) {
