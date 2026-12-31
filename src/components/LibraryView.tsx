@@ -159,11 +159,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={onInstallPwa}
-                className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--reader-accent)',
-                  color: 'var(--reader-accent-text)',
-                }}
+                className="btn-primary px-3.5 py-2 text-xs"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Install App</span>
@@ -172,11 +168,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenDrawer('vocab')}
-              className="flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition hover:opacity-80"
-              style={{
-                backgroundColor: 'var(--reader-surface)',
-                borderColor: 'var(--reader-border)',
-              }}
+              className="btn-surface px-3.5 py-2 text-xs"
             >
               <BookMarked className="h-3.5 w-3.5" style={{ color: 'var(--reader-accent)' }} />
               <span>Wordbook</span>
@@ -187,11 +179,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenDrawer('notes')}
-              className="flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition hover:opacity-80"
-              style={{
-                backgroundColor: 'var(--reader-surface)',
-                borderColor: 'var(--reader-border)',
-              }}
+              className="btn-surface px-3.5 py-2 text-xs"
             >
               <NotebookPen className="h-3.5 w-3.5" style={{ color: 'var(--reader-accent)' }} />
               <span>Notes</span>
@@ -202,11 +190,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:opacity-80"
-              style={{
-                backgroundColor: 'var(--reader-surface)',
-                borderColor: 'var(--reader-border)',
-              }}
+              className="btn-surface px-3 py-2 text-xs"
               title="Preferences & Themes"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -274,11 +258,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenBook(featuredBook)}
-                className="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--reader-accent)',
-                  color: 'var(--reader-accent-text)',
-                }}
+                className="btn-primary px-5 py-2.5 text-sm"
               >
                 <span>Resume</span>
                 <ArrowRight className="h-4 w-4" />
@@ -286,8 +266,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-medium transition hover:opacity-80"
-                style={{ borderColor: 'var(--reader-border)' }}
+                className="btn-surface px-4 py-2.5 text-sm"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add Book</span>
@@ -322,11 +301,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--reader-accent)',
-                  color: 'var(--reader-accent-text)',
-                }}
+                className="btn-primary px-6 py-2.5 text-sm"
               >
                 <Plus className="h-4 w-4" />
                 <span>Open PDF or EPUB</span>
@@ -334,8 +309,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => void onTrySample()}
-                className="flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition hover:opacity-80"
-                style={{ borderColor: 'var(--reader-border)' }}
+                className="btn-surface px-5 py-2.5 text-sm"
               >
                 <Sparkles className="h-4 w-4" style={{ color: 'var(--reader-accent)' }} />
                 <span>Try Interactive Guide</span>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { LayoutMode, PenTool, SpreadMode } from '../types';
 import { PenCanvasOverlay } from './PenCanvasOverlay';
 
@@ -221,11 +221,13 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const [totalPages, setTotalPages] = useState(0);
   const [containerWidth, setContainerWidth] = useState(800);
   const [error, setError] = useState<string | null>(null);
+  const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2 | 3>(0);
 
-  // Pinch-to-zoom state
+  // Pinch-to-zoom, swipe, and trackpad cooldown state
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef<number>(zoom);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const wheelFlipCooldownRef = useRef<number>(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -280,23 +282,97 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     lastProgrammaticPageRef.current = currentPage;
   }, [currentPage, layoutMode]);
 
-  // Keyboard navigation in flip mode
+  // Auto-focus scroll container on load so laptop wheel/keyboard work immediately without clicking
   useEffect(() => {
-    if (layoutMode !== 'flip') return;
+    if (pdfDoc && containerRef.current) {
+      containerRef.current.focus({ preventScroll: true });
+    }
+  }, [pdfDoc]);
+
+  // Hands-free silky Auto-Scroll (great for laptop reading without touching mouse/keys)
+  useEffect(() => {
+    if (layoutMode !== 'scroll' || autoScrollSpeed === 0) return;
+    let rafId = 0;
+    const pixelsPerFrame = autoScrollSpeed === 1 ? 0.55 : autoScrollSpeed === 2 ? 1.15 : 2.1;
+
+    const tick = () => {
+      const el = containerRef.current;
+      if (el) {
+        el.scrollTop += pixelsPerFrame;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [layoutMode, autoScrollSpeed]);
+
+  // Global keyboard navigation (works even if user never clicked inside the PDF)
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const el = containerRef.current;
       const step = spreadMode === 'double' && containerWidth >= 1000 ? 2 : 1;
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+
+      if (e.key === 'p' || e.key === 'P') {
+        if (layoutMode === 'scroll') {
+          e.preventDefault();
+          setAutoScrollSpeed((s) => (s === 0 ? 1 : 0));
+        }
+        return;
+      }
+
+      if (e.key === '+' || e.key === '=') {
         e.preventDefault();
-        onPageChange(Math.min(totalPages, currentPage + step));
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        onZoomChange(Math.min(3, Number((zoom + 0.15).toFixed(2))));
+        return;
+      }
+      if (e.key === '-') {
         e.preventDefault();
-        onPageChange(Math.max(1, currentPage - step));
+        onZoomChange(Math.max(0.5, Number((zoom - 0.15).toFixed(2))));
+        return;
+      }
+
+      if (layoutMode === 'scroll' && el) {
+        if (e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault();
+          el.scrollBy({
+            top: e.shiftKey ? -el.clientHeight * 0.78 : el.clientHeight * 0.78,
+            behavior: 'smooth',
+          });
+        } else if (e.key === 'PageUp') {
+          e.preventDefault();
+          el.scrollBy({ top: -el.clientHeight * 0.78, behavior: 'smooth' });
+        } else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
+          e.preventDefault();
+          el.scrollBy({ top: 150, behavior: 'smooth' });
+        } else if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') {
+          e.preventDefault();
+          el.scrollBy({ top: -150, behavior: 'smooth' });
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          onPageChange(Math.min(totalPages, currentPage + 1));
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          onPageChange(Math.max(1, currentPage - 1));
+        }
+      } else if (layoutMode === 'flip') {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          onPageChange(Math.min(totalPages, currentPage + step));
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          onPageChange(Math.max(1, currentPage - step));
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [layoutMode, spreadMode, containerWidth, currentPage, totalPages, onPageChange]);
+  }, [layoutMode, spreadMode, containerWidth, currentPage, totalPages, zoom, onPageChange, onZoomChange]);
 
   // Text selection listener
   const emitSelection = useCallback(() => {
@@ -323,12 +399,25 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     });
   }, [currentPage, onTextSelect]);
 
-  // Ctrl + Wheel zoom on laptop
+  // Ctrl/Pinch + Wheel zoom AND Two-finger horizontal trackpad swipe in Flip mode
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       const delta = e.deltaY > 0 ? -0.1 : 0.1;
       onZoomChange(Math.min(3, Math.max(0.5, Number((zoom + delta).toFixed(2)))));
+      return;
+    }
+
+    if (layoutMode === 'flip' && Math.abs(e.deltaX) > 35 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3) {
+      const now = Date.now();
+      if (now - wheelFlipCooldownRef.current < 420) return;
+      wheelFlipCooldownRef.current = now;
+      const step = spreadMode === 'double' && containerWidth >= 1000 ? 2 : 1;
+      if (e.deltaX > 0) {
+        onPageChange(Math.min(totalPages, currentPage + step));
+      } else {
+        onPageChange(Math.max(1, currentPage - step));
+      }
     }
   };
 
@@ -408,36 +497,108 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   return (
     <div
       ref={containerRef}
+      tabIndex={0}
       onWheel={handleWheel}
       onMouseUp={() => setTimeout(emitSelection, 20)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="relative h-full w-full overflow-auto px-2 py-4"
+      className="relative h-full w-full overflow-auto px-2 py-4 outline-none"
       style={{ touchAction: penTool === 'none' ? 'pan-x pan-y' : 'pan-y' }}
     >
       {layoutMode === 'scroll' ? (
-        <div className="flex flex-col items-center pb-20">
-          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-            <PdfPageView
-              key={pageNum}
-              pdfDoc={pdfDoc}
-              bookId={bookId}
-              pageNumber={pageNum}
-              zoom={zoom}
-              containerWidth={containerWidth}
-              penTool={penTool}
-              penColor={penColor}
-              penSize={penSize}
-              autoSPen={autoSPen}
-              strokeRefreshSignal={strokeRefreshSignal}
-              onVisible={(p) => {
-                lastProgrammaticPageRef.current = p;
-                onPageChange(p);
-              }}
-            />
-          ))}
-        </div>
+        <>
+          <div className="flex flex-col items-center pb-20">
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+              <PdfPageView
+                key={pageNum}
+                pdfDoc={pdfDoc}
+                bookId={bookId}
+                pageNumber={pageNum}
+                zoom={zoom}
+                containerWidth={containerWidth}
+                penTool={penTool}
+                penColor={penColor}
+                penSize={penSize}
+                autoSPen={autoSPen}
+                strokeRefreshSignal={strokeRefreshSignal}
+                onVisible={(p) => {
+                  lastProgrammaticPageRef.current = p;
+                  onPageChange(p);
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Floating Laptop/Tablet Quick-Scroll & Hands-Free Auto-Scroll Pill */}
+          <div
+            className="fixed bottom-12 right-4 z-30 flex items-center gap-1 rounded-2xl border p-1 shadow-xl backdrop-blur-md"
+            style={{
+              backgroundColor: 'var(--reader-elevated)',
+              borderColor: 'var(--reader-border)',
+              color: 'var(--reader-text)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                containerRef.current?.scrollBy({
+                  top: -containerRef.current.clientHeight * 0.65,
+                  behavior: 'smooth',
+                })
+              }
+              title="Scroll Up (Shift+Space)"
+              className="btn-icon h-8 w-8"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                containerRef.current?.scrollBy({
+                  top: containerRef.current.clientHeight * 0.65,
+                  behavior: 'smooth',
+                })
+              }
+              title="Scroll Down (Space)"
+              className="btn-icon h-8 w-8"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+            <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
+            <button
+              type="button"
+              onClick={() =>
+                setAutoScrollSpeed((s) => ((s + 1) % 4) as 0 | 1 | 2 | 3)
+              }
+              title="Hands-Free Auto-Scroll (Press P)"
+              className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition"
+              style={
+                autoScrollSpeed > 0
+                  ? {
+                      backgroundColor: 'var(--reader-accent)',
+                      color: 'var(--reader-accent-text)',
+                    }
+                  : { color: 'var(--reader-muted)' }
+              }
+            >
+              {autoScrollSpeed > 0 ? (
+                <Pause className="h-3.5 w-3.5" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {autoScrollSpeed === 0
+                  ? 'Auto'
+                  : autoScrollSpeed === 1
+                    ? '1×'
+                    : autoScrollSpeed === 2
+                      ? '2×'
+                      : '3×'}
+              </span>
+            </button>
+          </div>
+        </>
       ) : (
         <div className="relative flex min-h-full items-center justify-center pb-16">
           {/* Left flip button */}

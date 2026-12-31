@@ -339,8 +339,7 @@ export function App() {
                     setLookupOpen(false);
                     setZenMode(false);
                   }}
-                  className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:opacity-80"
-                  style={{ borderColor: 'var(--reader-border)' }}
+                  className="btn-surface px-2.5 py-1.5 text-xs"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Shelf</span>
@@ -351,25 +350,16 @@ export function App() {
               </div>
 
               {/* Center: Layout + Zoom + Pen Tools */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Flip vs Scroll Toggle */}
-                <div
-                  className="flex rounded-full border p-0.5"
-                  style={{ borderColor: 'var(--reader-border)' }}
-                >
+                <div className="segmented-group">
                   <button
                     type="button"
                     onClick={() => setLayoutMode('scroll')}
                     title="Scroll Down Mode"
-                    className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
-                    style={
-                      layoutMode === 'scroll'
-                        ? {
-                            backgroundColor: 'var(--reader-accent)',
-                            color: 'var(--reader-accent-text)',
-                          }
-                        : { opacity: 0.7 }
-                    }
+                    className={`segmented-item ${
+                      layoutMode === 'scroll' ? 'segmented-item-active' : ''
+                    }`}
                   >
                     <ScrollText className="h-3.5 w-3.5" />
                     <span className="hidden md:inline">Scroll</span>
@@ -378,15 +368,9 @@ export function App() {
                     type="button"
                     onClick={() => setLayoutMode('flip')}
                     title="Side Flip Mode"
-                    className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
-                    style={
-                      layoutMode === 'flip'
-                        ? {
-                            backgroundColor: 'var(--reader-accent)',
-                            color: 'var(--reader-accent-text)',
-                          }
-                        : { opacity: 0.7 }
-                    }
+                    className={`segmented-item ${
+                      layoutMode === 'flip' ? 'segmented-item-active' : ''
+                    }`}
                   >
                     <BookOpen className="h-3.5 w-3.5" />
                     <span className="hidden md:inline">Flip</span>
@@ -401,15 +385,14 @@ export function App() {
                       setSpreadMode((s) => (s === 'single' ? 'double' : 'single'))
                     }
                     title="Toggle 2-Page Spread (Wide Screens)"
-                    className="hidden items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition lg:flex"
+                    className="btn-surface hidden px-2.5 py-1.5 text-xs lg:inline-flex"
                     style={
                       spreadMode === 'double'
                         ? {
                             borderColor: 'var(--reader-accent)',
-                            backgroundColor: 'var(--reader-accent-soft)',
                             color: 'var(--reader-accent)',
                           }
-                        : { borderColor: 'var(--reader-border)', opacity: 0.8 }
+                        : undefined
                     }
                   >
                     <Columns2 className="h-3.5 w-3.5" />
@@ -418,17 +401,14 @@ export function App() {
                 )}
 
                 {/* Zoom controls */}
-                <div
-                  className="flex items-center rounded-full border px-1 py-0.5"
-                  style={{ borderColor: 'var(--reader-border)' }}
-                >
+                <div className="segmented-group">
                   <button
                     type="button"
                     onClick={() =>
                       setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))
                     }
-                    title="Zoom Out"
-                    className="rounded-full p-1 hover:bg-black/5"
+                    title="Zoom Out (-)"
+                    className="btn-icon p-1.5"
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
                   </button>
@@ -436,7 +416,7 @@ export function App() {
                     type="button"
                     onClick={() => setZoom(1)}
                     title="Reset Zoom"
-                    className="px-1.5 text-xs font-semibold tabular-nums"
+                    className="px-2 text-xs font-semibold tabular-nums"
                   >
                     {Math.round(zoom * 100)}%
                   </button>
@@ -445,31 +425,22 @@ export function App() {
                     onClick={() =>
                       setZoom((z) => Math.min(3, Number((z + 0.15).toFixed(2))))
                     }
-                    title="Zoom In"
-                    className="rounded-full p-1 hover:bg-black/5"
+                    title="Zoom In (+)"
+                    className="btn-icon p-1.5"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {/* S-Pen / Annotation Tools */}
-                <div
-                  className="flex items-center gap-0.5 rounded-full border p-0.5"
-                  style={{ borderColor: 'var(--reader-border)' }}
-                >
+                <div className="segmented-group">
                   <button
                     type="button"
                     onClick={() => setPenTool('none')}
                     title="Select Text / Read"
-                    className="rounded-full p-1.5 transition"
-                    style={
-                      penTool === 'none'
-                        ? {
-                            backgroundColor: 'var(--reader-accent)',
-                            color: 'var(--reader-accent-text)',
-                          }
-                        : { opacity: 0.65 }
-                    }
+                    className={`segmented-item px-2 ${
+                      penTool === 'none' ? 'segmented-item-active' : ''
+                    }`}
                   >
                     <MousePointer className="h-3.5 w-3.5" />
                   </button>
@@ -477,11 +448,14 @@ export function App() {
                     type="button"
                     onClick={() => setPenTool('highlighter')}
                     title="Highlighter (or use S-Pen)"
-                    className={`rounded-full p-1.5 transition ${
-                      penTool === 'highlighter'
-                        ? 'bg-amber-500 text-white'
-                        : 'opacity-65 hover:opacity-100'
+                    className={`segmented-item px-2 ${
+                      penTool === 'highlighter' ? 'segmented-item-active' : ''
                     }`}
+                    style={
+                      penTool === 'highlighter'
+                        ? { color: '#d97706' }
+                        : undefined
+                    }
                   >
                     <Highlighter className="h-3.5 w-3.5" />
                   </button>
@@ -489,14 +463,13 @@ export function App() {
                     type="button"
                     onClick={() => setPenTool('pen')}
                     title="Fine Pen (or use S-Pen)"
-                    className="rounded-full p-1.5 transition"
+                    className={`segmented-item px-2 ${
+                      penTool === 'pen' ? 'segmented-item-active' : ''
+                    }`}
                     style={
                       penTool === 'pen'
-                        ? {
-                            backgroundColor: 'var(--reader-accent)',
-                            color: 'var(--reader-accent-text)',
-                          }
-                        : { opacity: 0.65 }
+                        ? { color: 'var(--reader-accent)' }
+                        : undefined
                     }
                   >
                     <Pen className="h-3.5 w-3.5" />
@@ -505,11 +478,12 @@ export function App() {
                     type="button"
                     onClick={() => setPenTool('eraser')}
                     title="Eraser"
-                    className={`rounded-full p-1.5 transition ${
-                      penTool === 'eraser'
-                        ? 'bg-rose-600 text-white'
-                        : 'opacity-65 hover:opacity-100'
+                    className={`segmented-item px-2 ${
+                      penTool === 'eraser' ? 'segmented-item-active' : ''
                     }`}
+                    style={
+                      penTool === 'eraser' ? { color: '#e11d48' } : undefined
+                    }
                   >
                     <Eraser className="h-3.5 w-3.5" />
                   </button>
@@ -561,7 +535,7 @@ export function App() {
                     setDrawerOpen(true);
                   }}
                   title="Wordbook & Flashcards"
-                  className="rounded-full p-1.5 transition hover:bg-black/5"
+                  className="btn-icon p-2"
                   style={{ color: 'var(--reader-accent)' }}
                 >
                   <BookMarked className="h-4 w-4" />
@@ -573,7 +547,7 @@ export function App() {
                     setDrawerOpen(true);
                   }}
                   title="Notes & Highlights"
-                  className="rounded-full p-1.5 transition hover:bg-black/5"
+                  className="btn-icon p-2"
                   style={{ color: 'var(--reader-accent)' }}
                 >
                   <NotebookPen className="h-4 w-4" />
@@ -582,7 +556,7 @@ export function App() {
                   type="button"
                   onClick={() => setZenMode(true)}
                   title="Focus Mode (Hide Toolbars)"
-                  className="rounded-full p-1.5 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                  className="btn-icon p-2 opacity-80"
                 >
                   <Maximize2 className="h-4 w-4" />
                 </button>
@@ -590,7 +564,7 @@ export function App() {
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   title="Themes & Settings"
-                  className="rounded-full p-1.5 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                  className="btn-icon p-2 opacity-80"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
@@ -600,12 +574,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setZenMode(false)}
-              className="fixed right-4 top-3 z-40 rounded-full border px-3 py-1 text-xs font-medium shadow-md backdrop-blur-md transition hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--reader-surface)',
-                borderColor: 'var(--reader-border)',
-                color: 'var(--reader-text)',
-              }}
+              className="btn-surface fixed right-4 top-3 z-40 px-3.5 py-1.5 text-xs shadow-lg"
             >
               Show Controls
             </button>
