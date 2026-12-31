@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { PenPoint, PenStroke, PenTool } from '../types';
 import { dbService } from '../services/db';
 
+export type SPenReadBehavior = 'fade' | 'off' | 'permanent';
+
 interface PenCanvasOverlayProps {
   bookId: string;
   pageKey: string;
@@ -9,6 +11,7 @@ interface PenCanvasOverlayProps {
   penColor: string;
   penSize: number; // 1 = thin, 2 = medium, 3 = thick
   autoSPen: boolean;
+  sPenReadBehavior?: SPenReadBehavior;
   forcePointerAuto?: boolean;
   width: number;
   height: number;
@@ -22,6 +25,7 @@ export const PenCanvasOverlay: React.FC<PenCanvasOverlayProps> = ({
   penColor,
   penSize,
   autoSPen,
+  sPenReadBehavior = 'fade',
   forcePointerAuto = false,
   width,
   height,
@@ -134,7 +138,7 @@ export const PenCanvasOverlay: React.FC<PenCanvasOverlayProps> = ({
   const shouldHandlePointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (activeTool === 'eraser') return true;
     if (activeTool === 'pen' || activeTool === 'highlighter') return true;
-    if (autoSPen && e.pointerType === 'pen') return true;
+    if (autoSPen && sPenReadBehavior !== 'off' && e.pointerType === 'pen') return true;
     return false;
   };
 
@@ -224,8 +228,16 @@ export const PenCanvasOverlay: React.FC<PenCanvasOverlayProps> = ({
     const finished = activeStrokeRef.current;
     activeStrokeRef.current = null;
     if (finished && finished.points.length > 0) {
+      // If user is in Arrow/Read mode with 'fade' behavior: show temporarily, then auto-remove after 1.5s!
+      const isTempFade = activeTool === 'none' && sPenReadBehavior === 'fade';
       setStrokes((prev) => [...prev, finished]);
-      await dbService.saveStroke(finished);
+      if (isTempFade) {
+        window.setTimeout(() => {
+          setStrokes((prev) => prev.filter((s) => s.id !== finished.id));
+        }, 1500);
+      } else {
+        await dbService.saveStroke(finished);
+      }
     }
   };
 

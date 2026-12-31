@@ -112,7 +112,16 @@ export function App() {
     const raw = localStorage.getItem('readdeck_brightness');
     return raw ? Number(raw) : 100;
   });
-  const [tipsOpen, setTipsOpen] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState<boolean>(
+    () => !localStorage.getItem('readdeck_tips_seen')
+  );
+  const [sPenReadBehavior, setSPenReadBehavior] = useState<'fade' | 'off' | 'permanent'>(
+    () => (localStorage.getItem('readdeck_spen_behavior') as 'fade' | 'off' | 'permanent') || 'fade'
+  );
+
+  useEffect(() => {
+    localStorage.setItem('readdeck_spen_behavior', sPenReadBehavior);
+  }, [sPenReadBehavior]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-comic', String(comicMode));
@@ -736,6 +745,7 @@ export function App() {
                 penColor={penColor}
                 penSize={penSize}
                 autoSPen={autoSPen}
+                sPenReadBehavior={sPenReadBehavior}
                 strokeRefreshSignal={strokeRefreshSignal}
                 pacerActive={pacerActive}
                 pacerWpm={pacerWpm}
@@ -760,6 +770,7 @@ export function App() {
                 penColor={penColor}
                 penSize={penSize}
                 autoSPen={autoSPen}
+                sPenReadBehavior={sPenReadBehavior}
                 strokeRefreshSignal={strokeRefreshSignal}
                 onCfiChange={handleEpubCfiChange}
                 onZoomChange={setZoom}
@@ -876,11 +887,13 @@ export function App() {
         open={settingsOpen}
         theme={theme}
         autoSPen={autoSPen}
+        sPenReadBehavior={sPenReadBehavior}
         readingFont={readingFont}
         warmth={warmth}
         brightness={brightness}
         onThemeChange={setTheme}
         onAutoSPenChange={setAutoSPen}
+        onSPenReadBehaviorChange={setSPenReadBehavior}
         onReadingFontChange={setReadingFont}
         onWarmthChange={setWarmth}
         onBrightnessChange={setBrightness}
@@ -921,8 +934,14 @@ export function App() {
         </div>
       )}
 
-      {/* Quick Tips Modal */}
-      <QuickTipsModal open={tipsOpen} onClose={() => setTipsOpen(false)} />
+      {/* Quick Tips Modal (auto-shows once on first visit) */}
+      <QuickTipsModal
+        open={tipsOpen}
+        onClose={() => {
+          localStorage.setItem('readdeck_tips_seen', 'true');
+          setTipsOpen(false);
+        }}
+      />
 
       {/* Non-blocking Kindle Warm Light & Screen Dimmer Overlays */}
       {warmth > 0 && (

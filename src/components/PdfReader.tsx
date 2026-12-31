@@ -36,6 +36,7 @@ interface PdfReaderProps {
   penColor: string;
   penSize: number;
   autoSPen: boolean;
+  sPenReadBehavior?: 'fade' | 'off' | 'permanent';
   strokeRefreshSignal: number;
   pacerActive: boolean;
   pacerWpm: number;
@@ -57,6 +58,7 @@ interface PdfPageViewProps {
   penColor: string;
   penSize: number;
   autoSPen: boolean;
+  sPenReadBehavior?: 'fade' | 'off' | 'permanent';
   strokeRefreshSignal: number;
   activeWordRect?: WordRect | null;
   onVisible?: (pageNumber: number) => void;
@@ -72,6 +74,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   penColor,
   penSize,
   autoSPen,
+  sPenReadBehavior = 'fade',
   strokeRefreshSignal,
   activeWordRect,
   onVisible,
@@ -206,7 +209,8 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         penColor={penColor}
         penSize={penSize}
         autoSPen={autoSPen}
-        forcePointerAuto={autoSPen && penActive}
+        sPenReadBehavior={sPenReadBehavior}
+        forcePointerAuto={autoSPen && sPenReadBehavior !== 'off' && penActive}
         width={dims.width}
         height={dims.height}
         refreshSignal={strokeRefreshSignal}
@@ -244,6 +248,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   penColor,
   penSize,
   autoSPen,
+  sPenReadBehavior = 'fade',
   strokeRefreshSignal,
   pacerActive,
   pacerWpm,
@@ -698,6 +703,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
                 penColor={penColor}
                 penSize={penSize}
                 autoSPen={autoSPen}
+                sPenReadBehavior={sPenReadBehavior}
                 strokeRefreshSignal={strokeRefreshSignal}
                 activeWordRect={
                   pacerActive && pageNum === currentPage
@@ -834,6 +840,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
               penColor={penColor}
               penSize={penSize}
               autoSPen={autoSPen}
+              sPenReadBehavior={sPenReadBehavior}
               strokeRefreshSignal={strokeRefreshSignal}
               activeWordRect={pacerActive ? wordRects[wordIndex] || null : null}
             />

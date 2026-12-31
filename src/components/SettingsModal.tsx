@@ -6,11 +6,13 @@ interface SettingsModalProps {
   open: boolean;
   theme: ReaderTheme;
   autoSPen: boolean;
+  sPenReadBehavior: 'fade' | 'off' | 'permanent';
   readingFont: string;
-  warmth: number; // 0..55
+  warmth: number; // 0..100
   brightness: number; // 45..100
   onThemeChange: (t: ReaderTheme) => void;
   onAutoSPenChange: (v: boolean) => void;
+  onSPenReadBehaviorChange: (b: 'fade' | 'off' | 'permanent') => void;
   onReadingFontChange: (f: string) => void;
   onWarmthChange: (w: number) => void;
   onBrightnessChange: (b: number) => void;
@@ -35,11 +37,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   theme,
   autoSPen,
+  sPenReadBehavior,
   readingFont,
   warmth,
   brightness,
   onThemeChange,
   onAutoSPenChange,
+  onSPenReadBehaviorChange,
   onReadingFontChange,
   onWarmthChange,
   onBrightnessChange,
@@ -196,27 +200,65 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* Auto S-Pen Mode */}
+          {/* Auto S-Pen Mode + Read-Mode Behavior */}
           <div
-            className="flex items-start justify-between gap-3 border p-3.5"
+            className="space-y-3 border p-3.5"
             style={{ borderColor: 'var(--reader-border)' }}
           >
-            <div className="flex gap-2.5">
-              <PenTool className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--reader-accent)' }} />
-              <div>
-                <p className="text-xs font-semibold">Auto S-Pen / Stylus Mode</p>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--reader-muted)' }}>
-                  Automatically draw/highlight with S-Pen while fingers continue to scroll and pinch-zoom.
-                </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex gap-2.5">
+                <PenTool className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--reader-accent)' }} />
+                <div>
+                  <p className="text-xs font-semibold">S-Pen in Arrow / Read Mode</p>
+                  <p className="mt-0.5 text-[11px]" style={{ color: 'var(--reader-muted)' }}>
+                    Choose what happens when you touch the page with an S-Pen while in Arrow mode.
+                  </p>
+                </div>
               </div>
+              <input
+                type="checkbox"
+                checked={autoSPen}
+                onChange={(e) => onAutoSPenChange(e.target.checked)}
+                className="mt-1 h-4 w-4 cursor-pointer"
+                style={{ accentColor: 'var(--reader-accent)' }}
+                title="Enable Auto S-Pen"
+              />
             </div>
-            <input
-              type="checkbox"
-              checked={autoSPen}
-              onChange={(e) => onAutoSPenChange(e.target.checked)}
-              className="mt-1 h-4 w-4 cursor-pointer"
-              style={{ accentColor: 'var(--reader-accent)' }}
-            />
+
+            {autoSPen && (
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'fade', label: 'Auto-Fade (1.5s)' },
+                    { id: 'off', label: 'Select Only' },
+                    { id: 'permanent', label: 'Permanent' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onSPenReadBehaviorChange(opt.id)}
+                    className="cursor-pointer border px-2 py-1.5 text-[11px] font-semibold transition"
+                    style={{
+                      backgroundColor:
+                        sPenReadBehavior === opt.id
+                          ? 'var(--reader-accent-soft)'
+                          : 'var(--reader-surface)',
+                      borderColor:
+                        sPenReadBehavior === opt.id
+                          ? 'var(--reader-accent)'
+                          : 'var(--reader-border)',
+                      color:
+                        sPenReadBehavior === opt.id
+                          ? 'var(--reader-accent)'
+                          : 'var(--reader-muted)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Optional AI Context Key */}

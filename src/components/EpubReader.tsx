@@ -18,6 +18,7 @@ interface EpubReaderProps {
   penColor: string;
   penSize: number;
   autoSPen: boolean;
+  sPenReadBehavior?: 'fade' | 'off' | 'permanent';
   strokeRefreshSignal: number;
   onCfiChange: (cfi: string, progressPct: number) => void;
   onZoomChange: (newZoom: number) => void;
@@ -51,6 +52,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
   penColor,
   penSize,
   autoSPen,
+  sPenReadBehavior = 'fade',
   strokeRefreshSignal,
   onCfiChange,
   onZoomChange,
@@ -300,6 +302,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
         penColor={penColor}
         penSize={penSize}
         autoSPen={autoSPen}
+        sPenReadBehavior={sPenReadBehavior}
         width={dims.width}
         height={dims.height}
         refreshSignal={strokeRefreshSignal}
