@@ -268,13 +268,40 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const [wordRects, setWordRects] = useState<WordRect[]>([]);
   const [wordIndex, setWordIndex] = useState(0);
 
-  // Pinch-to-zoom, swipe, and trackpad cooldown state
+  // Pinch-to-zoom, live GPU preview scale, swipe, and trackpad cooldown state
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef<number>(zoom);
+  const [liveZoomScale, setLiveZoomScale] = useState<number>(1);
+  const pendingZoomRef = useRef<number>(zoom);
+  const zoomCommitTimerRef = useRef<number>(0);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const wheelFlipCooldownRef = useRef<number>(0);
   const prevPageRef = useRef<number>(currentPage);
   const flipDirRef = useRef<'next' | 'prev'>('next');
+
+  useEffect(() => {
+    pendingZoomRef.current = zoom;
+    setLiveZoomScale(1);
+  }, [zoom]);
+
+  const scheduleZoomCommit = useCallback(
+    (targetZoom: number) => {
+      const clamped = Math.min(3, Math.max(0.5, Number(targetZoom.toFixed(2))));
+      pendingZoomRef.current = clamped;
+      // Show silky 60fps GPU scale immediately while pinching/scrolling
+      setLiveZoomScale(clamped / Math.max(0.1, zoom));
+      window.clearTimeout(zoomCommitTimerRef.current);
+      // Commit crisp PDF.js canvas re-render ONCE after gesture settles
+      zoomCommitTimerRef.current = window.setTimeout(() => {
+        onZoomChange(pendingZoomRef.current);
+      }, 170);
+    },
+    [zoom, onZoomChange]
+  );
+
+  useEffect(() => {
+    return () => window.clearTimeout(zoomCommitTimerRef.current);
+  }, []);
 
   if (currentPage !== prevPageRef.current) {
     flipDirRef.current = currentPage > prevPageRef.current ? 'next' : 'prev';
@@ -588,12 +615,12 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     };
   }, [emitSelection]);
 
-  // Ctrl/Pinch + Wheel zoom AND Two-finger horizontal trackpad swipe in Flip mode
+  // Ctrl/Pinch + Wheel zoom (60fps GPU preview + single crisp re-render) AND Two-finger horizontal swipe
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
-      const delta = e.deltaY > 0 ? -0.1 : 0.1;
-      onZoomChange(Math.min(3, Math.max(0.5, Number((zoom + delta).toFixed(2)))));
+      const step = -e.deltaY * 0.0022;
+      scheduleZoomCommit(pendingZoomRef.current * (1 + step));
       return;
     }
 
@@ -645,14 +672,16 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
         e.touches[0].clientY - e.touches[1].clientY
       );
       const ratio = dist / pinchStartDistRef.current;
-      const nextZoom = Math.min(3, Math.max(0.5, Number((pinchStartZoomRef.current * ratio).toFixed(2))));
-      onZoomChange(nextZoom);
+      scheduleZoomCommit(pinchStartZoomRef.current * ratio);
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length < 2) {
+    if (e.touches.length < 2 && pinchStartDistRef.current) {
       pinchStartDistRef.current = null;
+      // Commit crisp render right when fingers lift
+      window.clearTimeout(zoomCommitTimerRef.current);
+      onZoomChange(pendingZoomRef.current);
     }
     if (swipeStartRef.current && e.changedTouches.length === 1 && layoutMode === 'flip' && penTool === 'none') {
       const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
@@ -711,11 +740,22 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       className="relative h-full w-full overflow-auto px-0 sm:px-2 py-1 sm:py-4 outline-none"
-      style={{ touchAction: penTool === 'none' ? 'pan-x pan-y' : 'pan-y' }}
+      style={{
+        touchAction: penTool === 'none' ? 'pan-x pan-y' : 'pan-y',
+        overscrollBehavior: 'contain',
+        WebkitOverflowScrolling: 'touch',
+      }}
     >
       {layoutMode === 'scroll' ? (
         <>
-          <div className="flex flex-col items-center pb-20">
+          <div
+            className="flex flex-col items-center pb-20"
+            style={{
+              transform: liveZoomScale !== 1 ? `scale(${liveZoomScale})` : undefined,
+              transformOrigin: 'top center',
+              willChange: liveZoomScale !== 1 ? 'transform' : undefined,
+            }}
+          >
             {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
               <PdfPageView
                 key={pageNum}
@@ -859,6 +899,11 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
             className={`flex items-start justify-center gap-4 ${
               flipDirRef.current === 'next' ? 'page-flip-next' : 'page-flip-prev'
             } ${isDoubleSpread ? 'flex-row' : ''}`}
+            style={{
+              transform: liveZoomScale !== 1 ? `scale(${liveZoomScale})` : undefined,
+              transformOrigin: 'center top',
+              willChange: liveZoomScale !== 1 ? 'transform' : undefined,
+            }}
           >
             <PdfPageView
               pdfDoc={pdfDoc}
