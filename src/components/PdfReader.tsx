@@ -690,7 +690,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
 
           {/* Floating Laptop/Tablet Quick-Scroll & Hands-Free Auto-Scroll Pill */}
           <div
-            className="fixed bottom-12 right-4 z-30 flex items-center gap-1 rounded-2xl border p-1 shadow-xl backdrop-blur-md"
+            className="fixed bottom-14 right-3 z-30 flex items-center gap-0.5 rounded-xl border p-1 shadow-xl backdrop-blur-md sm:bottom-12 sm:right-4 sm:gap-1"
             style={{
               backgroundColor: 'var(--reader-elevated)',
               borderColor: 'var(--reader-border)',

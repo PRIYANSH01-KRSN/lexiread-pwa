@@ -128,12 +128,33 @@ export function App() {
     localStorage.setItem('readdeck_brightness', String(brightness));
   }, [brightness]);
 
-  // PWA install prompt
+  // PWA install prompt & fallback guide modal
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const isStandalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as { standalone?: boolean }).standalone === true);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('lexiread_theme', theme);
+
+    // Explicitly tell Android Chrome / Samsung Internet NOT to override our theme with Force Dark
+    const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (colorSchemeMeta) {
+      colorSchemeMeta.setAttribute('content', theme === 'dark' ? 'dark' : 'light');
+    }
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      const colors: Record<ReaderTheme, string> = {
+        sepia: '#f5efe3',
+        white: '#f4f3ef',
+        gray: '#e6e7e9',
+        dark: '#000000',
+      };
+      themeColorMeta.setAttribute('content', colors[theme]);
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -169,11 +190,14 @@ export function App() {
   }, [reloadLibraryData]);
 
   const handleInstallPwa = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setInstallPrompt(null);
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstallPrompt(null);
+      }
+    } else {
+      setShowInstallGuide(true);
     }
   };
 
@@ -337,7 +361,7 @@ export function App() {
           vocabCount={vocab.length}
           notesCount={notes.length}
           activeWpm={pacerWpm}
-          canInstallPwa={Boolean(installPrompt)}
+          canInstallPwa={!isStandalone}
           onInstallPwa={() => void handleInstallPwa()}
           onUploadFiles={handleUploadFiles}
           onOpenBook={(b) => void handleOpenBook(b)}
@@ -877,6 +901,40 @@ export function App() {
         onBrightnessChange={setBrightness}
         onClose={() => setSettingsOpen(false)}
       />
+
+      {/* PWA Install Guide Modal (for Samsung Internet / iOS Safari / Firefox) */}
+      {showInstallGuide && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div
+            className="animate-folio w-full max-w-sm border p-6 shadow-2xl"
+            style={{
+              backgroundColor: 'var(--reader-elevated)',
+              borderColor: 'var(--reader-border-strong)',
+              color: 'var(--reader-text)',
+            }}
+          >
+            <h3 className="font-display text-2xl font-semibold">Install ReadDeck</h3>
+            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--reader-muted)' }}>
+              Install ReadDeck on your home screen for fullscreen offline reading:
+            </p>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed">
+              <li>
+                <b>Samsung Tab / Android Chrome:</b> Tap the browser menu (<b>⋮</b> or <b>≡</b>) → <b>Add to Home screen</b> / <b>Install app</b>.
+              </li>
+              <li>
+                <b>iPhone / iPad Safari:</b> Tap the <b>Share</b> button → <b>Add to Home Screen</b>.
+              </li>
+            </ul>
+            <button
+              type="button"
+              onClick={() => setShowInstallGuide(false)}
+              className="btn-primary mt-5 w-full py-2.5 text-xs uppercase tracking-wider"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Non-blocking Kindle Warm Light & Screen Dimmer Overlays */}
       {warmth > 0 && (

@@ -26,6 +26,7 @@
 }
 
 [data-theme="white"] {
+  color-scheme: light only;
   --reader-bg: #f4f3ef;
   --reader-surface: #faf9f6;
   --reader-elevated: #ffffff;
@@ -45,6 +46,7 @@
 }
 
 [data-theme="sepia"] {
+  color-scheme: light only;
   --reader-bg: #f5efe3;
   --reader-surface: #fbf7ee;
   --reader-elevated: #fffdf8;
@@ -64,6 +66,7 @@
 }
 
 [data-theme="gray"] {
+  color-scheme: light only;
   --reader-bg: #e6e7e9;
   --reader-surface: #f1f2f3;
   --reader-elevated: #f9fafb;
@@ -83,6 +86,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark only;
   /* True Kindle OLED Black — zero backlight glow on Samsung Tab & phones */
   --reader-bg: #000000;
   --reader-surface: #0b0b0a;
@@ -403,7 +407,13 @@ body::after {
   background: #fbf7ee !important;
 }
 
+/* Prevent browser Auto-Dark from double-inverting PDF canvases */
+.pdf-page-canvas {
+  color-scheme: light only;
+}
+
 [data-theme="dark"] .pdf-page-canvas {
+  color-scheme: light only;
   -webkit-filter: invert(0.94) hue-rotate(180deg) contrast(0.96);
   filter: invert(0.94) hue-rotate(180deg) contrast(0.96);
   transform: translateZ(0);
