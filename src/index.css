@@ -393,21 +393,31 @@ body::after {
 }
 
 [data-theme="dark"] .pdf-page-container {
+  background: #000000 !important;
   box-shadow:
-    0 0 0 1px rgba(217, 138, 78, 0.1),
-    0 0 42px -12px rgba(217, 138, 78, 0.16);
+    0 0 0 1px rgba(217, 138, 78, 0.12),
+    0 0 42px -12px rgba(217, 138, 78, 0.18);
+}
+
+[data-theme="sepia"] .pdf-page-container {
+  background: #fbf7ee !important;
 }
 
 [data-theme="dark"] .pdf-page-canvas {
-  filter: invert(0.92) hue-rotate(180deg) contrast(0.95);
+  -webkit-filter: invert(0.94) hue-rotate(180deg) contrast(0.96);
+  filter: invert(0.94) hue-rotate(180deg) contrast(0.96);
+  transform: translateZ(0);
 }
 
 [data-theme="sepia"] .pdf-page-canvas {
+  -webkit-filter: sepia(0.22) brightness(0.98);
   filter: sepia(0.22) brightness(0.98);
+  transform: translateZ(0);
 }
 
 /* Comic / Original Color mode: keep artwork, manga, and photos 100% true */
 [data-comic="true"] .pdf-page-canvas {
+  -webkit-filter: none !important;
   filter: none !important;
 }
 

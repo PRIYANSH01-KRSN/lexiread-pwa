@@ -184,7 +184,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fileData, layoutMode, spreadMode]);
 
-  // Update theme and font dynamically without reloading book
+  // Update theme and font dynamically across ALL devices/iframes without reloading book
   useEffect(() => {
     const rendition = renditionRef.current;
     if (!rendition) return;
@@ -202,6 +202,24 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
         color: `${t.color} !important`,
         'font-family': `${fontStack} !important`,
       },
+    });
+    // Directly apply to existing iframe documents for Android/Samsung Tab/iOS reliability
+    const iframes = viewerRef.current?.querySelectorAll('iframe') || [];
+    iframes.forEach((iframe) => {
+      try {
+        const doc = iframe.contentDocument;
+        if (doc?.documentElement) {
+          doc.documentElement.style.backgroundColor = t.bg;
+        }
+        if (doc?.body) {
+          doc.body.style.backgroundColor = t.bg;
+          doc.body.style.color = t.color;
+          doc.body.style.fontFamily = fontStack;
+          doc.body.style.lineHeight = '1.72';
+        }
+      } catch {
+        // Ignore cross-origin frame access
+      }
     });
   }, [theme, readingFont]);
 

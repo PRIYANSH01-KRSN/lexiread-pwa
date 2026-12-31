@@ -651,7 +651,15 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTheme((t) => (t === 'dark' ? 'sepia' : 'dark'))}
+                  onClick={() => {
+                    setTheme((t) => {
+                      const next = t === 'dark' ? 'sepia' : 'dark';
+                      if (next === 'dark' && comicMode) {
+                        setComicMode(false);
+                      }
+                      return next;
+                    });
+                  }}
                   title={theme === 'dark' ? 'Switch to Warm Day Mode' : 'Switch to Kindle Night (OLED Black)'}
                   className="btn-icon p-2 shrink-0"
                   style={{ color: 'var(--reader-accent)' }}
