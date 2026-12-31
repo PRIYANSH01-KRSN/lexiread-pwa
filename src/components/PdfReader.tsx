@@ -67,6 +67,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const [isNearViewport, setIsNearViewport] = useState(true);
   const [dims, setDims] = useState({ width: 600, height: 800 });
+  const [penActive, setPenActive] = useState(false);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -133,6 +134,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
           textLayerEl.style.width = `${viewport.width}px`;
           textLayerEl.style.height = `${viewport.height}px`;
           textLayerEl.style.setProperty('--scale-factor', `${viewport.scale}`);
+          textLayerEl.style.setProperty('--total-scale-factor', `${viewport.scale}`);
 
           const textContent = await page.getTextContent();
           if (cancelled) return;
@@ -163,6 +165,12 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
     <div
       ref={wrapperRef}
       data-page={pageNumber}
+      onPointerMoveCapture={(e) => {
+        if (autoSPen) setPenActive(e.pointerType === 'pen');
+      }}
+      onPointerDownCapture={(e) => {
+        if (autoSPen) setPenActive(e.pointerType === 'pen');
+      }}
       style={{ width: `${dims.width}px`, height: `${dims.height}px` }}
       className="pdf-page-container mx-auto my-3 rounded-sm overflow-hidden select-text"
     >
@@ -179,6 +187,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         penColor={penColor}
         penSize={penSize}
         autoSPen={autoSPen}
+        forcePointerAuto={autoSPen && penActive}
         width={dims.width}
         height={dims.height}
         refreshSignal={strokeRefreshSignal}

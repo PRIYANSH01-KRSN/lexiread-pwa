@@ -9,6 +9,7 @@ interface PenCanvasOverlayProps {
   penColor: string;
   penSize: number; // 1 = thin, 2 = medium, 3 = thick
   autoSPen: boolean;
+  forcePointerAuto?: boolean;
   width: number;
   height: number;
   refreshSignal?: number;
@@ -21,6 +22,7 @@ export const PenCanvasOverlay: React.FC<PenCanvasOverlayProps> = ({
   penColor,
   penSize,
   autoSPen,
+  forcePointerAuto = false,
   width,
   height,
   refreshSignal = 0,
@@ -239,8 +241,8 @@ export const PenCanvasOverlay: React.FC<PenCanvasOverlayProps> = ({
       style={{
         width: `${width}px`,
         height: `${height}px`,
-        touchAction: isInteractive ? 'none' : 'pan-y pinch-zoom',
-        pointerEvents: isInteractive || autoSPen ? 'auto' : 'none',
+        touchAction: isInteractive || forcePointerAuto ? 'none' : 'pan-y pinch-zoom',
+        pointerEvents: isInteractive || forcePointerAuto ? 'auto' : 'none',
       }}
       className={`absolute inset-0 z-10 ${
         activeTool === 'eraser'
