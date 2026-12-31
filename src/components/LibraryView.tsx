@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookMarked,
   Download,
+  Gauge,
   NotebookPen,
   Plus,
   SlidersHorizontal,
@@ -16,6 +17,7 @@ interface LibraryViewProps {
   books: BookRecord[];
   vocabCount: number;
   notesCount: number;
+  activeWpm: number;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
   onUploadFiles: (files: FileList | File[]) => Promise<void>;
@@ -23,6 +25,7 @@ interface LibraryViewProps {
   onDeleteBook: (id: string) => Promise<void>;
   onTrySample: () => Promise<void>;
   onOpenDrawer: (tab: 'notes' | 'vocab') => void;
+  onOpenSpeedTrainer: () => void;
   onOpenSettings: () => void;
 }
 
@@ -48,6 +51,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   books,
   vocabCount,
   notesCount,
+  activeWpm,
   canInstallPwa,
   onInstallPwa,
   onUploadFiles,
@@ -55,6 +59,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onDeleteBook,
   onTrySample,
   onOpenDrawer,
+  onOpenSpeedTrainer,
   onOpenSettings,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -186,6 +191,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               {notesCount > 0 && (
                 <span className="ml-0.5 opacity-60">({notesCount})</span>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSpeedTrainer}
+              className="btn-surface px-3.5 py-2 text-xs"
+              title="Train & Calibrate Your Reading Speed"
+            >
+              <Gauge className="h-3.5 w-3.5" style={{ color: 'var(--reader-accent)' }} />
+              <span>Speed ({activeWpm} WPM)</span>
             </button>
             <button
               type="button"

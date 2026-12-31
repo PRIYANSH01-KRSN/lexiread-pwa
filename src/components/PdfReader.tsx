@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Gauge, Pause, Play } from 'lucide-react';
 import type { LayoutMode, PenTool, SpreadMode } from '../types';
 import { PenCanvasOverlay } from './PenCanvasOverlay';
 
@@ -17,6 +17,14 @@ export interface TextSelectionPayload {
   y: number;
 }
 
+interface WordRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  text: string;
+}
+
 interface PdfReaderProps {
   bookId: string;
   fileData: ArrayBuffer;
@@ -29,6 +37,10 @@ interface PdfReaderProps {
   penSize: number;
   autoSPen: boolean;
   strokeRefreshSignal: number;
+  pacerActive: boolean;
+  pacerWpm: number;
+  onTogglePacer: () => void;
+  onOpenSpeedTrainer: () => void;
   onTotalPages: (total: number) => void;
   onPageChange: (page: number) => void;
   onZoomChange: (newZoom: number) => void;
@@ -46,6 +58,7 @@ interface PdfPageViewProps {
   penSize: number;
   autoSPen: boolean;
   strokeRefreshSignal: number;
+  activeWordRect?: WordRect | null;
   onVisible?: (pageNumber: number) => void;
 }
 
@@ -60,6 +73,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   penSize,
   autoSPen,
   strokeRefreshSignal,
+  activeWordRect,
   onVisible,
 }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -192,6 +206,20 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         height={dims.height}
         refreshSignal={strokeRefreshSignal}
       />
+      {activeWordRect && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-20 rounded-sm transition-all duration-100"
+          style={{
+            left: `${activeWordRect.left - 2}px`,
+            top: `${activeWordRect.top - 1}px`,
+            width: `${activeWordRect.width + 4}px`,
+            height: `${activeWordRect.height + 2}px`,
+            backgroundColor: 'rgba(245, 158, 11, 0.34)',
+            borderBottom: '2.5px solid var(--reader-accent)',
+          }}
+        />
+      )}
       <div className="pointer-events-none absolute bottom-2 right-3 z-20 rounded bg-black/45 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
         {pageNumber}
       </div>
@@ -211,6 +239,10 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   penSize,
   autoSPen,
   strokeRefreshSignal,
+  pacerActive,
+  pacerWpm,
+  onTogglePacer,
+  onOpenSpeedTrainer,
   onTotalPages,
   onPageChange,
   onZoomChange,
@@ -222,6 +254,8 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const [containerWidth, setContainerWidth] = useState(800);
   const [error, setError] = useState<string | null>(null);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2 | 3>(0);
+  const [wordRects, setWordRects] = useState<WordRect[]>([]);
+  const [wordIndex, setWordIndex] = useState(0);
 
   // Pinch-to-zoom, swipe, and trackpad cooldown state
   const pinchStartDistRef = useRef<number | null>(null);
@@ -288,6 +322,119 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       containerRef.current.focus({ preventScroll: true });
     }
   }, [pdfDoc]);
+
+  // Word-by-word Reading Pacer: extract word bounding boxes on currentPage
+  useEffect(() => {
+    if (!pacerActive || !containerRef.current) {
+      setWordRects([]);
+      setWordIndex(0);
+      return;
+    }
+
+    const extractWords = () => {
+      const pageEl = containerRef.current?.querySelector(
+        `[data-page="${currentPage}"]`
+      ) as HTMLElement | null;
+      const textLayer = pageEl?.querySelector('.textLayer') as HTMLElement | null;
+      if (!pageEl || !textLayer) return false;
+
+      const spans = Array.from(textLayer.querySelectorAll('span'));
+      if (spans.length === 0) return false;
+
+      const pageRect = pageEl.getBoundingClientRect();
+      const collected: WordRect[] = [];
+      const range = document.createRange();
+
+      for (const span of spans) {
+        const textNode = span.firstChild;
+        if (!textNode || textNode.nodeType !== Node.TEXT_NODE) continue;
+        const text = textNode.textContent || '';
+        const regex = /\S+/g;
+        let match: RegExpExecArray | null;
+        while ((match = regex.exec(text)) !== null) {
+          range.setStart(textNode, match.index);
+          range.setEnd(textNode, match.index + match[0].length);
+          const rects = range.getClientRects();
+          if (rects.length > 0) {
+            const r = rects[0];
+            if (r.width > 0 && r.height > 0) {
+              collected.push({
+                left: r.left - pageRect.left,
+                top: r.top - pageRect.top,
+                width: r.width,
+                height: r.height,
+                text: match[0],
+              });
+            }
+          }
+        }
+      }
+
+      if (collected.length > 0) {
+        setWordRects(collected);
+        setWordIndex(0);
+        return true;
+      }
+      return false;
+    };
+
+    if (extractWords()) return;
+
+    // Wait briefly if textLayer is still rendering
+    const timer = window.setInterval(() => {
+      if (extractWords()) {
+        window.clearInterval(timer);
+      }
+    }, 150);
+
+    return () => window.clearInterval(timer);
+  }, [pacerActive, currentPage, zoom, layoutMode, spreadMode]);
+
+  // Advance Word-by-Word Pacer & auto-scroll / auto-turn page at end
+  useEffect(() => {
+    if (!pacerActive || wordRects.length === 0) return;
+
+    const currentWord = wordRects[wordIndex];
+    if (!currentWord) return;
+
+    // Keep active word smoothly centered in Scroll mode
+    if (layoutMode === 'scroll' && containerRef.current) {
+      const pageEl = containerRef.current.querySelector(
+        `[data-page="${currentPage}"]`
+      ) as HTMLElement | null;
+      if (pageEl) {
+        const wordTopInContainer = pageEl.offsetTop + currentWord.top;
+        const viewTop = containerRef.current.scrollTop;
+        const viewBottom = viewTop + containerRef.current.clientHeight;
+        if (
+          wordTopInContainer > viewBottom - 120 ||
+          wordTopInContainer < viewTop + 60
+        ) {
+          containerRef.current.scrollTo({
+            top: Math.max(0, wordTopInContainer - containerRef.current.clientHeight * 0.35),
+            behavior: 'smooth',
+          });
+        }
+      }
+    }
+
+    const baseMs = 60000 / Math.max(60, pacerWpm);
+    const endsSentence = /[.!?]["”']?$/.test(currentWord.text);
+    const endsClause = /[,;:]["”']?$/.test(currentWord.text);
+    const delayMs = endsSentence ? baseMs * 1.45 : endsClause ? baseMs * 1.2 : baseMs;
+
+    const timeout = window.setTimeout(() => {
+      if (wordIndex + 1 < wordRects.length) {
+        setWordIndex((i) => i + 1);
+      } else if (currentPage < totalPages) {
+        onPageChange(currentPage + 1);
+      } else {
+        onTogglePacer();
+      }
+    }, delayMs);
+
+    return () => window.clearTimeout(timeout);
+  }, [pacerActive, wordRects, wordIndex, pacerWpm, layoutMode, currentPage, totalPages, onPageChange, onTogglePacer]);
 
   // Hands-free silky Auto-Scroll (great for laptop reading without touching mouse/keys)
   useEffect(() => {
@@ -522,6 +669,11 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
                 penSize={penSize}
                 autoSPen={autoSPen}
                 strokeRefreshSignal={strokeRefreshSignal}
+                activeWordRect={
+                  pacerActive && pageNum === currentPage
+                    ? wordRects[wordIndex] || null
+                    : null
+                }
                 onVisible={(p) => {
                   lastProgrammaticPageRef.current = p;
                   onPageChange(p);
@@ -564,6 +716,33 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
               className="btn-icon h-8 w-8"
             >
               <ArrowDown className="h-4 w-4" />
+            </button>
+            <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
+            <button
+              type="button"
+              onClick={onTogglePacer}
+              title="Word-by-Word Reading Pointer"
+              className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition"
+              style={
+                pacerActive
+                  ? {
+                      backgroundColor: 'var(--reader-accent)',
+                      color: 'var(--reader-accent-text)',
+                    }
+                  : { color: 'var(--reader-muted)' }
+              }
+            >
+              <Gauge className="h-3.5 w-3.5" />
+              <span>{pacerActive ? `${pacerWpm} WPM` : 'Pointer'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSpeedTrainer}
+              title="Train / Change Reading Speed"
+              className="btn-icon px-2 py-1.5 text-[11px] font-semibold"
+              style={{ color: 'var(--reader-accent)' }}
+            >
+              Speed
             </button>
             <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
             <button
@@ -626,6 +805,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
               penSize={penSize}
               autoSPen={autoSPen}
               strokeRefreshSignal={strokeRefreshSignal}
+              activeWordRect={pacerActive ? wordRects[wordIndex] || null : null}
             />
             {isDoubleSpread && currentPage + 1 <= totalPages && (
               <PdfPageView

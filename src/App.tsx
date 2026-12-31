@@ -5,6 +5,7 @@ import {
   BookOpen,
   Columns2,
   Eraser,
+  Gauge,
   Highlighter,
   Languages,
   Maximize2,
@@ -37,6 +38,8 @@ import { DictionaryCard } from './components/DictionaryCard';
 import { NotesAndWordbookDrawer } from './components/NotesAndWordbookDrawer';
 import { AddNoteModal } from './components/AddNoteModal';
 import { SettingsModal } from './components/SettingsModal';
+import { SpeedTrainerModal } from './components/SpeedTrainerModal';
+import { getActiveWpm, setActiveWpm } from './services/speedProfiles';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -87,6 +90,9 @@ export function App() {
   } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [pacerActive, setPacerActive] = useState(false);
+  const [pacerWpm, setPacerWpm] = useState<number>(() => getActiveWpm());
+  const [speedTrainerOpen, setSpeedTrainerOpen] = useState(false);
 
   // PWA install prompt
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -300,6 +306,7 @@ export function App() {
           books={books}
           vocabCount={vocab.length}
           notesCount={notes.length}
+          activeWpm={pacerWpm}
           canInstallPwa={Boolean(installPrompt)}
           onInstallPwa={() => void handleInstallPwa()}
           onUploadFiles={handleUploadFiles}
@@ -310,6 +317,7 @@ export function App() {
             setDrawerTab(tab);
             setDrawerOpen(true);
           }}
+          onOpenSpeedTrainer={() => setSpeedTrainerOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       ) : (
@@ -526,8 +534,39 @@ export function App() {
                 )}
               </div>
 
-              {/* Right: Notes, Wordbook, Focus, Settings */}
+              {/* Right: Pacer, Notes, Wordbook, Focus, Settings */}
               <div className="flex items-center gap-1">
+                {activeBook.format === 'pdf' && (
+                  <button
+                    type="button"
+                    onClick={() => setPacerActive((p) => !p)}
+                    title={`Word-by-Word Reading Pointer (${pacerWpm} WPM)`}
+                    className="btn-surface px-2.5 py-1 text-xs"
+                    style={
+                      pacerActive
+                        ? {
+                            backgroundColor: 'var(--reader-accent)',
+                            color: 'var(--reader-accent-text)',
+                            borderColor: 'var(--reader-accent)',
+                          }
+                        : undefined
+                    }
+                  >
+                    <Gauge className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">
+                      {pacerActive ? `${pacerWpm} WPM` : 'Pointer'}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSpeedTrainerOpen(true)}
+                  title="Train & Select Reading Speed"
+                  className="btn-icon px-2 py-1 text-[11px] font-semibold"
+                  style={{ color: 'var(--reader-accent)' }}
+                >
+                  {pacerWpm}w
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -595,6 +634,10 @@ export function App() {
                 penSize={penSize}
                 autoSPen={autoSPen}
                 strokeRefreshSignal={strokeRefreshSignal}
+                pacerActive={pacerActive}
+                pacerWpm={pacerWpm}
+                onTogglePacer={() => setPacerActive((p) => !p)}
+                onOpenSpeedTrainer={() => setSpeedTrainerOpen(true)}
                 onTotalPages={handleTotalPages}
                 onPageChange={handlePageChange}
                 onZoomChange={setZoom}
@@ -759,6 +802,17 @@ export function App() {
         onThemeChange={setTheme}
         onAutoSPenChange={setAutoSPen}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      {/* Reading Speed Trainer & Profiles Modal */}
+      <SpeedTrainerModal
+        open={speedTrainerOpen}
+        currentWpm={pacerWpm}
+        onSelectWpm={(wpm) => {
+          setPacerWpm(wpm);
+          setActiveWpm(wpm);
+        }}
+        onClose={() => setSpeedTrainerOpen(false)}
       />
     </div>
   );
