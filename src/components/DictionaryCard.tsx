@@ -54,14 +54,14 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[420px]">
       <div
-        className="max-h-[76vh] w-full overflow-y-auto rounded-t-2xl border shadow-2xl sm:rounded-2xl"
+        className="animate-folio max-h-[78vh] w-full overflow-y-auto border shadow-2xl sm:rounded-md"
         style={{
           backgroundColor: 'var(--reader-elevated)',
-          borderColor: 'var(--reader-border)',
+          borderColor: 'var(--reader-border-strong)',
           color: 'var(--reader-text)',
         }}
       >
-        {/* Header */}
+        {/* Print Dictionary Headword Header */}
         <div
           className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b px-5 py-4"
           style={{
@@ -71,11 +71,11 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
         >
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <h3 className="font-editorial truncate text-2xl font-semibold tracking-tight">
+              <h3 className="font-display truncate text-3xl font-semibold tracking-tight leading-none">
                 {result?.query || query}
               </h3>
               {result?.phonetic && (
-                <span className="text-sm" style={{ color: 'var(--reader-muted)' }}>
+                <span className="font-mono-meta text-xs" style={{ color: 'var(--reader-muted)' }}>
                   {result.phonetic}
                 </span>
               )}
@@ -83,9 +83,9 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                 type="button"
                 onClick={playAudio}
                 title="Pronounce"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:opacity-80"
+                className="btn-icon h-7 w-7 border"
                 style={{
-                  backgroundColor: 'var(--reader-accent-soft)',
+                  borderColor: 'var(--reader-border)',
                   color: 'var(--reader-accent)',
                 }}
               >
@@ -93,15 +93,16 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
               </button>
             </div>
             {result?.fromCache && (
-              <span className="mt-0.5 inline-block text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                Saved in offline dictionary
+              <span className="font-mono-meta mt-1 inline-block text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                Offline Cache
               </span>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 opacity-60 transition hover:bg-black/5 hover:opacity-100"
+            className="btn-icon p-1.5 opacity-65 hover:opacity-100"
+            aria-label="Close dictionary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -112,36 +113,36 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
           {loading ? (
             <div className="flex items-center justify-center gap-2.5 py-10 text-sm" style={{ color: 'var(--reader-muted)' }}>
               <Loader2 className="h-4 w-4 animate-spin" style={{ color: 'var(--reader-accent)' }} />
-              <span>Consulting dictionary...</span>
+              <span className="font-editorial italic text-base">Consulting lexicon...</span>
             </div>
           ) : result?.offlineUnavailable ? (
             <div
-              className="flex items-center gap-3 rounded-xl border p-4 text-sm"
+              className="flex items-center gap-3 border p-4 text-sm"
               style={{ borderColor: 'var(--reader-border)' }}
             >
               <WifiOff className="h-5 w-5 shrink-0" style={{ color: 'var(--reader-accent)' }} />
               <div>
-                <p className="font-semibold">You are offline</p>
+                <p className="font-semibold">Offline</p>
                 <p className="text-xs opacity-75">
-                  This word hasn&apos;t been cached yet. Once looked up online, it stays available offline.
+                  This word has not been cached yet. Look it up once while online to keep it forever.
                 </p>
               </div>
             </div>
           ) : result ? (
             <>
-              {/* Hindi Meaning — Clean Editorial Accent Strip */}
+              {/* Hindi Meaning — Clean Ruled Editorial Strip */}
               <div
-                className="rounded-r-xl border-l-4 py-2.5 pl-4 pr-3"
+                className="border-l-2 py-2 pl-4 pr-3"
                 style={{
                   borderColor: 'var(--reader-accent)',
                   backgroundColor: 'var(--reader-accent-soft)',
                 }}
               >
                 <p
-                  className="text-[10px] font-semibold uppercase tracking-widest"
+                  className="font-mono-meta text-[10px] uppercase tracking-[0.18em]"
                   style={{ color: 'var(--reader-accent)' }}
                 >
-                  Hindi Meaning
+                  Hindi · हिन्दी अर्थ
                 </p>
                 <p className="mt-1 text-lg font-semibold leading-snug">
                   {result.hindiTranslation || 'Translation unavailable'}
@@ -151,40 +152,40 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
               {/* Optional AI Context Note */}
               {result.aiContextNote && (
                 <div
-                  className="rounded-xl border p-3.5 text-sm"
+                  className="border p-3.5 text-sm"
                   style={{ borderColor: 'var(--reader-border)' }}
                 >
                   <div
-                    className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider"
+                    className="font-mono-meta mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em]"
                     style={{ color: 'var(--reader-accent)' }}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3 w-3" />
                     <span>In This Context</span>
                   </div>
-                  <p className="whitespace-pre-line leading-relaxed">
+                  <p className="font-editorial whitespace-pre-line text-base leading-relaxed">
                     {result.aiContextNote}
                   </p>
                 </div>
               )}
 
-              {/* English Definitions */}
+              {/* English Definitions — Oxford / Print Style */}
               {result.meanings.length > 0 ? (
-                <div className="space-y-3.5">
+                <div className="space-y-4">
                   {result.meanings.map((m, idx) => (
-                    <div key={idx} className="space-y-1.5">
+                    <div key={idx} className="space-y-1.5 border-b pb-3 last:border-b-0 last:pb-0" style={{ borderColor: 'var(--reader-border)' }}>
                       <span
-                        className="font-editorial inline-block text-xs font-semibold italic"
+                        className="font-editorial inline-block text-sm font-semibold italic"
                         style={{ color: 'var(--reader-accent)' }}
                       >
                         {m.partOfSpeech}
                       </span>
-                      <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                      <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed">
                         {m.definitions.map((d, dIdx) => (
                           <li key={dIdx}>
-                            <p>{d.definition}</p>
+                            <p className="font-editorial text-[16px] leading-snug">{d.definition}</p>
                             {d.example && (
                               <p
-                                className="font-editorial mt-0.5 text-sm italic"
+                                className="font-editorial mt-1 text-sm italic"
                                 style={{ color: 'var(--reader-muted)' }}
                               >
                                 &ldquo;{d.example}&rdquo;
@@ -198,8 +199,8 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                 </div>
               ) : (
                 !result.isPhrase && (
-                  <p className="text-sm" style={{ color: 'var(--reader-muted)' }}>
-                    No English dictionary entry found for this word, but Hindi translation is shown above.
+                  <p className="font-editorial italic text-base" style={{ color: 'var(--reader-muted)' }}>
+                    No English dictionary entry found, though the Hindi meaning is shown above.
                   </p>
                 )
               )}
@@ -208,10 +209,10 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
               {result.synonyms.length > 0 && (
                 <div>
                   <p
-                    className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider"
+                    className="font-mono-meta mb-2 text-[10px] uppercase tracking-[0.16em]"
                     style={{ color: 'var(--reader-muted)' }}
                   >
-                    Similar Words
+                    See Also
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {result.synonyms.map((syn) => (
@@ -219,8 +220,7 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                         key={syn}
                         type="button"
                         onClick={() => onLookupWord(syn)}
-                        className="rounded-full border px-2.5 py-0.5 text-xs font-medium transition hover:opacity-75"
-                        style={{ borderColor: 'var(--reader-border)' }}
+                        className="btn-surface px-2.5 py-0.5 text-xs"
                       >
                         {syn}
                       </button>
@@ -232,7 +232,7 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
               {/* Context quote preview */}
               {contextSentence && contextSentence !== result.query && (
                 <div
-                  className="font-editorial border-t pt-2.5 text-xs italic"
+                  className="font-editorial border-t pt-3 text-sm italic"
                   style={{
                     borderColor: 'var(--reader-border)',
                     color: 'var(--reader-muted)',
@@ -248,29 +248,29 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                   type="button"
                   onClick={() => void handleSave()}
                   disabled={saved}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition hover:opacity-90 disabled:opacity-80"
-                  style={{
-                    backgroundColor: saved ? '#15803d' : 'var(--reader-accent)',
-                    color: saved ? '#ffffff' : 'var(--reader-accent-text)',
-                  }}
+                  className="btn-primary flex-1 px-4 py-2.5 text-xs uppercase tracking-wider disabled:opacity-80"
+                  style={
+                    saved
+                      ? { backgroundColor: '#166534', borderColor: '#166534', color: '#ffffff' }
+                      : undefined
+                  }
                 >
                   {saved ? (
                     <>
                       <Check className="h-3.5 w-3.5" />
-                      <span>Saved to Wordbook</span>
+                      <span>Saved to Lexicon</span>
                     </>
                   ) : (
                     <>
                       <BookmarkPlus className="h-3.5 w-3.5" />
-                      <span>Save to Wordbook</span>
+                      <span>Save to Lexicon</span>
                     </>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={() => onAddToNotes(contextSentence || result.query)}
-                  className="flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:opacity-80"
-                  style={{ borderColor: 'var(--reader-border)' }}
+                  className="btn-surface px-4 py-2.5 text-xs"
                 >
                   <NotebookPen className="h-3.5 w-3.5" />
                   <span>Note</span>

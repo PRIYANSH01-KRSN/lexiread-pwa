@@ -88,15 +88,14 @@ export const AddNoteModal: React.FC<AddNoteModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border px-4 py-2 text-sm font-medium"
-            style={{ borderColor: 'var(--reader-border)' }}
+            className="btn-surface px-4 py-2 text-xs"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-primary px-4 py-2 text-xs disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Note'}
           </button>

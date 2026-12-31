@@ -1,81 +1,104 @@
 @import "tailwindcss";
 
 :root {
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Crimson Pro', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --reader-bg: #f2ebe0;
-  --reader-surface: #fbf7f0;
-  --reader-elevated: #fffdf9;
-  --reader-hover: rgba(42, 33, 24, 0.06);
-  --reader-text: #241c15;
-  --reader-muted: #726456;
-  --reader-border: #dfd4c3;
-  --reader-accent: #8f431f;
-  --reader-accent-hover: #7a3718;
-  --reader-accent-soft: rgba(143, 67, 31, 0.11);
-  --reader-accent-text: #fffaf5;
+  /* Default: Warm Archival Parchment (Swiss Editorial + Scholarly Library) */
+  --reader-bg: #f5efe3;
+  --reader-surface: #fbf7ee;
+  --reader-elevated: #fffdf8;
+  --reader-hover: rgba(28, 23, 18, 0.055);
+  --reader-text: #1c1712;
+  --reader-muted: #5c5144;
+  --reader-border: #d9cfbd;
+  --reader-border-strong: #bfb199;
+  --reader-accent: #8a3d17;
+  --reader-accent-hover: #703010;
+  --reader-accent-soft: rgba(138, 61, 23, 0.09);
+  --reader-accent-text: #fffbf5;
+  --reader-brass: #b45309;
+  --reader-ink-btn: #1c1712;
+  --reader-ink-btn-text: #fbf7ee;
   --reader-bevel: rgba(255, 255, 255, 0.65);
 }
 
 [data-theme="white"] {
-  --reader-bg: #eeeeec;
-  --reader-surface: #ffffff;
+  --reader-bg: #f4f3ef;
+  --reader-surface: #faf9f6;
   --reader-elevated: #ffffff;
-  --reader-hover: rgba(22, 22, 21, 0.06);
-  --reader-text: #161615;
-  --reader-muted: #666560;
-  --reader-border: #dcdbd6;
-  --reader-accent: #1d4ed8;
-  --reader-accent-hover: #1e40af;
-  --reader-accent-soft: rgba(29, 78, 216, 0.09);
+  --reader-hover: rgba(18, 18, 17, 0.05);
+  --reader-text: #121211;
+  --reader-muted: #52514c;
+  --reader-border: #dcdad3;
+  --reader-border-strong: #b9b6ac;
+  --reader-accent: #92400e;
+  --reader-accent-hover: #78350f;
+  --reader-accent-soft: rgba(146, 64, 14, 0.08);
   --reader-accent-text: #ffffff;
-  --reader-bevel: rgba(255, 255, 255, 0.8);
+  --reader-brass: #b45309;
+  --reader-ink-btn: #121211;
+  --reader-ink-btn-text: #ffffff;
+  --reader-bevel: rgba(255, 255, 255, 0.9);
 }
 
 [data-theme="sepia"] {
-  --reader-bg: #f2ebe0;
-  --reader-surface: #fbf7f0;
-  --reader-elevated: #fffdf9;
-  --reader-hover: rgba(42, 33, 24, 0.06);
-  --reader-text: #241c15;
-  --reader-muted: #726456;
-  --reader-border: #dfd4c3;
-  --reader-accent: #8f431f;
-  --reader-accent-hover: #7a3718;
-  --reader-accent-soft: rgba(143, 67, 31, 0.11);
-  --reader-accent-text: #fffaf5;
+  --reader-bg: #f5efe3;
+  --reader-surface: #fbf7ee;
+  --reader-elevated: #fffdf8;
+  --reader-hover: rgba(28, 23, 18, 0.055);
+  --reader-text: #1c1712;
+  --reader-muted: #5c5144;
+  --reader-border: #d9cfbd;
+  --reader-border-strong: #bfb199;
+  --reader-accent: #8a3d17;
+  --reader-accent-hover: #703010;
+  --reader-accent-soft: rgba(138, 61, 23, 0.09);
+  --reader-accent-text: #fffbf5;
+  --reader-brass: #b45309;
+  --reader-ink-btn: #1c1712;
+  --reader-ink-btn-text: #fbf7ee;
   --reader-bevel: rgba(255, 255, 255, 0.65);
 }
 
 [data-theme="gray"] {
-  --reader-bg: #dfe2e6;
-  --reader-surface: #eff1f4;
-  --reader-elevated: #f8f9fb;
-  --reader-hover: rgba(30, 35, 42, 0.07);
-  --reader-text: #1c2128;
-  --reader-muted: #5c6570;
-  --reader-border: #c8ced6;
-  --reader-accent: #26476b;
-  --reader-accent-hover: #1d3856;
-  --reader-accent-soft: rgba(38, 71, 107, 0.1);
+  --reader-bg: #e6e7e9;
+  --reader-surface: #f1f2f3;
+  --reader-elevated: #f9fafb;
+  --reader-hover: rgba(23, 27, 34, 0.06);
+  --reader-text: #171b22;
+  --reader-muted: #4b5461;
+  --reader-border: #c9cdd4;
+  --reader-border-strong: #a7aeb8;
+  --reader-accent: #1f3b5c;
+  --reader-accent-hover: #172d47;
+  --reader-accent-soft: rgba(31, 59, 92, 0.09);
   --reader-accent-text: #ffffff;
-  --reader-bevel: rgba(255, 255, 255, 0.7);
+  --reader-brass: #8f6b2e;
+  --reader-ink-btn: #171b22;
+  --reader-ink-btn-text: #f9fafb;
+  --reader-bevel: rgba(255, 255, 255, 0.72);
 }
 
 [data-theme="dark"] {
-  --reader-bg: #0a0a0b;
-  --reader-surface: #141416;
-  --reader-elevated: #1d1d21;
-  --reader-hover: rgba(255, 255, 255, 0.08);
-  --reader-text: #eae7e1;
-  --reader-muted: #98938b;
-  --reader-border: #2c2c31;
+  --reader-bg: #0f0e0c;
+  --reader-surface: #171512;
+  --reader-elevated: #1f1d19;
+  --reader-hover: rgba(235, 229, 218, 0.07);
+  --reader-text: #ebe5da;
+  --reader-muted: #9e9688;
+  --reader-border: #2e2a24;
+  --reader-border-strong: #474137;
   --reader-accent: #d98a4e;
-  --reader-accent-hover: #e59a60;
-  --reader-accent-soft: rgba(217, 138, 78, 0.16);
-  --reader-accent-text: #14100c;
-  --reader-bevel: rgba(255, 255, 255, 0.08);
+  --reader-accent-hover: #e69d63;
+  --reader-accent-soft: rgba(217, 138, 78, 0.14);
+  --reader-accent-text: #14100b;
+  --reader-brass: #e09f5a;
+  --reader-ink-btn: #ebe5da;
+  --reader-ink-btn-text: #12100d;
+  --reader-bevel: rgba(255, 255, 255, 0.06);
 }
 
 html,
@@ -89,40 +112,89 @@ body,
   color: var(--reader-text);
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle archival paper grain overlay (non-blocking, authentic print feel) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 .font-editorial {
   font-family: var(--font-serif);
 }
 
-/* Tactile Buttons with real bevels, crisp contrast, and press feedback */
+.font-mono-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--reader-accent);
+  outline-offset: 2px;
+}
+
+/* Swiss Editorial Tactile Buttons */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  border-radius: 0.75rem;
-  background-color: var(--reader-accent);
-  color: var(--reader-accent-text);
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background-color: var(--reader-ink-btn);
+  color: var(--reader-ink-btn-text);
   font-weight: 600;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  letter-spacing: 0.01em;
+  border: 1px solid var(--reader-ink-btn);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 2px 6px rgba(0, 0, 0, 0.14);
-  transition: transform 120ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 4px rgba(0, 0, 0, 0.12);
+  transition: transform 120ms ease, background-color 150ms ease, opacity 150ms ease;
   cursor: pointer;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--reader-accent-hover);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 4px 10px rgba(0, 0, 0, 0.18);
+  opacity: 0.9;
 }
 
 .btn-primary:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 0.5rem;
+  background-color: var(--reader-accent);
+  color: var(--reader-accent-text);
+  font-weight: 600;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 5px rgba(0, 0, 0, 0.14);
+  transition: transform 120ms ease, background-color 150ms ease;
+  cursor: pointer;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background-color: var(--reader-accent-hover);
+}
+
+.btn-accent:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-surface {
@@ -130,20 +202,21 @@ body,
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   background-color: var(--reader-elevated);
   color: var(--reader-text);
   font-weight: 500;
   border: 1px solid var(--reader-border);
   box-shadow:
     inset 0 1px 0 var(--reader-bevel),
-    0 1px 3px rgba(0, 0, 0, 0.06);
+    0 1px 2px rgba(0, 0, 0, 0.04);
   transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease;
   cursor: pointer;
 }
 
 .btn-surface:hover:not(:disabled) {
   background-color: var(--reader-hover);
+  border-color: var(--reader-border-strong);
 }
 
 .btn-surface:active:not(:disabled) {
@@ -154,9 +227,9 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.625rem;
+  border-radius: 0.45rem;
   color: var(--reader-text);
-  transition: background-color 140ms ease, transform 100ms ease, opacity 140ms ease;
+  transition: background-color 140ms ease, transform 100ms ease, color 140ms ease;
   cursor: pointer;
 }
 
@@ -165,26 +238,25 @@ body,
 }
 
 .btn-icon:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 .segmented-group {
   display: inline-flex;
   align-items: center;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   padding: 2px;
   background-color: var(--reader-bg);
   border: 1px solid var(--reader-border);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .segmented-item {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 0.6rem;
-  padding: 0.3rem 0.65rem;
-  font-size: 0.75rem;
+  border-radius: 0.375rem;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--reader-muted);
   transition: all 150ms ease;
@@ -198,18 +270,27 @@ body,
 .segmented-item-active {
   background-color: var(--reader-elevated);
   color: var(--reader-text);
-  box-shadow:
-    inset 0 1px 0 var(--reader-bevel),
-    0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--reader-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* Tactile book cover spine & paper sheen */
+/* Tactile Linen-Bound Book Cover */
 .book-cover-card {
   position: relative;
+  border: 1px solid rgba(0, 0, 0, 0.16);
   box-shadow:
     0 2px 4px rgba(0, 0, 0, 0.08),
-    0 10px 22px -6px rgba(28, 22, 16, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    0 12px 24px -8px rgba(24, 18, 12, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+
+.book-cover-card:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 6px 12px rgba(0, 0, 0, 0.1),
+    0 20px 32px -10px rgba(24, 18, 12, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .book-cover-spine {
@@ -220,20 +301,57 @@ body,
   width: 14px;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.24) 0%,
-    rgba(255, 255, 255, 0.16) 35%,
-    rgba(0, 0, 0, 0.1) 70%,
-    rgba(255, 255, 255, 0.06) 100%
+    rgba(0, 0, 0, 0.3) 0%,
+    rgba(255, 255, 255, 0.14) 38%,
+    rgba(0, 0, 0, 0.14) 68%,
+    rgba(255, 255, 255, 0.05) 100%
   );
   pointer-events: none;
+}
+
+.book-cover-frame {
+  position: absolute;
+  inset: 10px 10px 10px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+/* Staggered Folio Entrance */
+@keyframes folioRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-folio {
+  animation: folioRise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-folio {
+    animation: none;
+  }
+  .book-cover-card,
+  .btn-primary,
+  .btn-accent,
+  .btn-surface,
+  .btn-icon {
+    transition: none;
+  }
 }
 
 /* PDF.js Text Layer styles for crisp selection */
 .pdf-page-container {
   position: relative;
+  border: 1px solid var(--reader-border);
   box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.08),
-    0 14px 34px -8px rgba(24, 20, 14, 0.22);
+    0 2px 6px rgba(0, 0, 0, 0.07),
+    0 18px 40px -12px rgba(24, 20, 14, 0.24);
   background: white;
   user-select: text;
   -webkit-user-select: text;
@@ -291,7 +409,7 @@ body,
 }
 
 .textLayer ::selection {
-  background: rgba(143, 67, 31, 0.26);
+  background: rgba(138, 61, 23, 0.26);
   color: transparent;
 }
 
@@ -310,10 +428,10 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 107, 93, 0.3);
+  background: rgba(120, 107, 93, 0.32);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 107, 93, 0.55);
+  background: rgba(120, 107, 93, 0.56);
 }
