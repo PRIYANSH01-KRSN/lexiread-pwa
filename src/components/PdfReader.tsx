@@ -115,7 +115,9 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         if (cancelled) return;
 
         const baseViewport = page.getViewport({ scale: 1 });
-        const targetBaseWidth = Math.min(Math.max(containerWidth - 32, 280), 860);
+        // Expansive Kindle / Samsung Notes-like full-width page fit
+        const horizontalPadding = containerWidth < 640 ? 8 : 24;
+        const targetBaseWidth = Math.min(Math.max(containerWidth - horizontalPadding, 280), 1040);
         const fitScale = targetBaseWidth / baseViewport.width;
         const effectiveScale = fitScale * zoom;
         const viewport = page.getViewport({ scale: effectiveScale });
@@ -194,6 +196,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
       <div
         ref={textLayerRef}
         className="textLayer"
+        onContextMenu={(e) => e.preventDefault()}
         style={{ pointerEvents: penTool === 'none' ? 'auto' : 'none' }}
       />
       <PenCanvasOverlay
@@ -690,7 +693,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
 
           {/* Floating Laptop/Tablet Quick-Scroll & Hands-Free Auto-Scroll Pill */}
           <div
-            className="fixed bottom-14 right-3 z-30 flex items-center gap-0.5 rounded-xl border p-1 shadow-xl backdrop-blur-md sm:bottom-12 sm:right-4 sm:gap-1"
+            className="fixed bottom-4 right-3 z-30 flex items-center gap-0.5 rounded-xl border p-1 shadow-xl backdrop-blur-md sm:bottom-5 sm:right-5 sm:gap-1"
             style={{
               backgroundColor: 'var(--reader-elevated)',
               borderColor: 'var(--reader-border)',

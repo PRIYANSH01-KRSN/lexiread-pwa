@@ -755,21 +755,26 @@ export function App() {
               />
             )}
 
-            {/* Floating Action Pill when text/paragraph is selected */}
+            {/* Floating Action Pill when text/paragraph is selected
+                Docked at bottom-center on mobile/tablet so it NEVER collides with Chrome's Copy/Share popup */}
             {selection && (
               <div
-                className="fixed z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#1c1917] p-1 text-xs font-semibold text-[#faf7f2] shadow-2xl ring-1 ring-white/15"
-                style={{
-                  left: Math.min(window.innerWidth - 130, Math.max(130, selection.x)),
-                  top: Math.max(64, selection.y - 52),
-                }}
+                className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#1c1917] p-1 text-xs font-semibold text-[#faf7f2] shadow-2xl ring-1 ring-white/15 sm:bottom-auto"
+                style={
+                  typeof window !== 'undefined' && window.innerWidth >= 640
+                    ? {
+                        left: Math.min(window.innerWidth - 140, Math.max(140, selection.x)),
+                        top: Math.max(68, selection.y - 58),
+                      }
+                    : undefined
+                }
               >
                 <button
                   type="button"
                   onClick={() =>
                     void runLookup(selection.text, selection.contextSentence)
                   }
-                  className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition hover:opacity-90"
+                  className="flex items-center gap-1.5 rounded-full px-4 py-2 transition hover:opacity-90 sm:px-3.5 sm:py-1.5"
                   style={{
                     backgroundColor: 'var(--reader-accent)',
                     color: 'var(--reader-accent-text)',
@@ -787,7 +792,7 @@ export function App() {
                     });
                     setSelection(null);
                   }}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition hover:bg-white/10"
+                  className="flex items-center gap-1.5 rounded-full px-4 py-2 transition hover:bg-white/10 sm:px-3 sm:py-1.5"
                 >
                   <NotebookPen className="h-3.5 w-3.5 text-amber-300" />
                   <span>Add to Notes</span>
@@ -795,38 +800,6 @@ export function App() {
               </div>
             )}
           </main>
-
-          {/* Bottom Page Scrubber for PDF */}
-          {!zenMode && activeBook.format === 'pdf' && activeBook.totalPages > 1 && (
-            <footer
-              className="flex items-center gap-3 border-t px-4 py-1.5 text-xs"
-              style={{
-                backgroundColor: 'var(--reader-surface)',
-                borderColor: 'var(--reader-border)',
-              }}
-            >
-              <span className="font-semibold tabular-nums opacity-75">
-                Page {activeBook.currentPage} / {activeBook.totalPages}
-              </span>
-              <input
-                type="range"
-                min={1}
-                max={activeBook.totalPages}
-                value={activeBook.currentPage}
-                onChange={(e) => handlePageChange(Number(e.target.value))}
-                className="flex-1"
-                style={{ accentColor: 'var(--reader-accent)' }}
-              />
-              <button
-                type="button"
-                onClick={() => setZoom(1)}
-                title="Fit to Width"
-                className="hidden items-center gap-1 rounded-full px-2 py-0.5 font-medium opacity-70 hover:bg-black/5 hover:opacity-100 sm:flex"
-              >
-                <span>Fit</span>
-              </button>
-            </footer>
-          )}
         </div>
       )}
 
