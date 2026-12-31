@@ -352,7 +352,7 @@ export function App() {
         />
       ) : (
         <div
-          className="flex h-screen flex-col overflow-hidden"
+          className="flex h-[100dvh] flex-col overflow-hidden"
           style={{
             backgroundColor: 'var(--reader-bg)',
             color: 'var(--reader-text)',

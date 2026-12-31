@@ -32,45 +32,49 @@ export const AddNoteModal: React.FC<AddNoteModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-2xl border p-5 shadow-2xl"
+        className="animate-folio w-full max-w-md border p-5 shadow-2xl"
         style={{
-          backgroundColor: 'var(--reader-surface)',
-          borderColor: 'var(--reader-border)',
+          backgroundColor: 'var(--reader-elevated)',
+          borderColor: 'var(--reader-border-strong)',
           color: 'var(--reader-text)',
         }}
       >
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--reader-border)' }}>
           <div className="flex items-center gap-2 font-semibold">
-            <NotebookPen className="h-4 w-4 text-indigo-500" />
-            <span>Add to Notes ({pageLabel})</span>
+            <NotebookPen className="h-4 w-4" style={{ color: 'var(--reader-accent)' }} />
+            <span className="font-display text-xl">Add Note ({pageLabel})</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 opacity-60 hover:opacity-100"
+            className="btn-icon p-1 opacity-65 hover:opacity-100"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <blockquote
-          className="mb-3 max-h-32 overflow-y-auto border-l-4 pl-3 text-sm italic opacity-85"
+          className="font-editorial mb-3 max-h-32 overflow-y-auto border-l-2 pl-3 text-base italic opacity-90"
           style={{ borderColor: color }}
         >
           &ldquo;{quote}&rdquo;
         </blockquote>
 
         <div className="mb-3 flex items-center gap-2">
-          <span className="text-xs font-medium opacity-70">Tag color:</span>
+          <span className="font-mono-meta text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+            Tag:
+          </span>
           {NOTE_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setColor(c)}
-              className={`h-6 w-6 rounded-full border-2 transition ${
-                color === c ? 'scale-110 border-indigo-600' : 'border-transparent'
-              }`}
-              style={{ backgroundColor: c }}
+              className="h-5 w-5 cursor-pointer rounded-full border-2 transition"
+              style={{
+                backgroundColor: c,
+                borderColor: color === c ? 'var(--reader-text)' : 'transparent',
+                transform: color === c ? 'scale(1.15)' : undefined,
+              }}
             />
           ))}
         </div>
@@ -80,7 +84,7 @@ export const AddNoteModal: React.FC<AddNoteModalProps> = ({
           onChange={(e) => setNote(e.target.value)}
           placeholder="Write your thoughts or summary (optional)..."
           rows={3}
-          className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none focus:border-indigo-500"
+          className="w-full border bg-transparent p-3 text-sm outline-none"
           style={{ borderColor: 'var(--reader-border)' }}
         />
 

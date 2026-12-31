@@ -395,7 +395,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenDrawer('vocab')}
-                className="flex w-full items-baseline justify-between px-6 py-4 text-left transition hover:bg-black/3 cursor-pointer"
+                className="flex w-full items-baseline justify-between px-6 py-4 text-left transition hover:bg-[var(--reader-hover)] cursor-pointer"
                 style={{ borderColor: 'var(--reader-border)' }}
               >
                 <div className="flex items-baseline gap-3">
@@ -412,7 +412,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenDrawer('notes')}
-                className="flex w-full items-baseline justify-between px-6 py-4 text-left transition hover:bg-black/3 cursor-pointer"
+                className="flex w-full items-baseline justify-between px-6 py-4 text-left transition hover:bg-[var(--reader-hover)] cursor-pointer"
                 style={{ borderColor: 'var(--reader-border)' }}
               >
                 <div className="flex items-baseline gap-3">
@@ -429,7 +429,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenSpeedTrainer}
-                className="flex w-full items-center justify-between px-6 py-4 text-left transition hover:bg-black/3 cursor-pointer"
+                className="flex w-full items-center justify-between px-6 py-4 text-left transition hover:bg-[var(--reader-hover)] cursor-pointer"
                 style={{ borderColor: 'var(--reader-border)' }}
               >
                 <div className="flex items-baseline gap-3">
@@ -523,7 +523,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                             e.stopPropagation();
                             void onDeleteBook(b.id);
                           }}
-                          className="rounded p-1 opacity-0 transition hover:bg-black/35 group-hover:opacity-85 cursor-pointer"
+                          className="rounded p-1 opacity-75 transition hover:bg-black/35 sm:opacity-0 sm:group-hover:opacity-85 cursor-pointer"
                           title="Remove from shelf"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
