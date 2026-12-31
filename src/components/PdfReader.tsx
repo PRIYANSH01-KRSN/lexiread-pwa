@@ -260,6 +260,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   onTextSelect,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const zoomContentRef = useRef<HTMLDivElement | null>(null);
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [totalPages, setTotalPages] = useState(0);
   const [containerWidth, setContainerWidth] = useState(800);
@@ -268,9 +269,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const [wordRects, setWordRects] = useState<WordRect[]>([]);
   const [wordIndex, setWordIndex] = useState(0);
 
-  // Pinch-to-zoom, live GPU preview scale, swipe, and trackpad cooldown state
-  const pinchStartDistRef = useRef<number | null>(null);
-  const pinchStartZoomRef = useRef<number>(zoom);
+  // Live GPU preview scale, swipe, and trackpad cooldown state
   const [liveZoomScale, setLiveZoomScale] = useState<number>(1);
   const pendingZoomRef = useRef<number>(zoom);
   const zoomCommitTimerRef = useRef<number>(0);
@@ -647,16 +646,108 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     }
   };
 
-  // Two-finger pinch-to-zoom & horizontal swipe in flip mode
+  // Native NON-PASSIVE two-finger pinch-to-zoom (bypasses React passive listener limitation so Chrome/Samsung never fights our zoom!)
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const onZoomChangeRef = useRef(onZoomChange);
+  onZoomChangeRef.current = onZoomChange;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    let startDist: number | null = null;
+    let startZoom = 1;
+    let originX = '50%';
+    let originY = '0px';
+    let rafId = 0;
+    let latestScale = 1;
+
+    const applyTransform = () => {
+      rafId = 0;
+      const content = zoomContentRef.current;
+      if (!content) return;
+      if (latestScale !== 1) {
+        content.style.transformOrigin = `${originX} ${originY}`;
+        content.style.transform = `scale(${latestScale})`;
+        content.style.willChange = 'transform';
+      } else {
+        content.style.transform = '';
+        content.style.willChange = '';
+      }
+    };
+
+    const onNativeTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        startDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        startZoom = zoomRef.current;
+
+        const content = zoomContentRef.current;
+        if (content) {
+          const rect = content.getBoundingClientRect();
+          const midX = (t0.clientX + t1.clientX) / 2 - rect.left;
+          const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
+          originX = `${Math.max(0, midX)}px`;
+          originY = `${Math.max(0, midY)}px`;
+        }
+      }
+    };
+
+    const onNativeTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && startDist) {
+        e.preventDefault();
+        e.stopPropagation();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const ratio = dist / startDist;
+        const targetZoom = Math.min(3.5, Math.max(0.5, startZoom * ratio));
+        pendingZoomRef.current = Number(targetZoom.toFixed(2));
+        latestScale = targetZoom / Math.max(0.1, zoomRef.current);
+        if (!rafId) {
+          rafId = requestAnimationFrame(applyTransform);
+        }
+      }
+    };
+
+    const onNativeTouchEnd = (e: TouchEvent) => {
+      if (startDist && e.touches.length < 2) {
+        startDist = null;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        const finalZoom = pendingZoomRef.current;
+        const content = zoomContentRef.current;
+        if (content) {
+          content.style.transform = '';
+          content.style.willChange = '';
+        }
+        if (Math.abs(finalZoom - zoomRef.current) > 0.01) {
+          onZoomChangeRef.current(finalZoom);
+        }
+      }
+    };
+
+    el.addEventListener('touchstart', onNativeTouchStart, { passive: false });
+    el.addEventListener('touchmove', onNativeTouchMove, { passive: false });
+    el.addEventListener('touchend', onNativeTouchEnd);
+    el.addEventListener('touchcancel', onNativeTouchEnd);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      el.removeEventListener('touchstart', onNativeTouchStart);
+      el.removeEventListener('touchmove', onNativeTouchMove);
+      el.removeEventListener('touchend', onNativeTouchEnd);
+      el.removeEventListener('touchcancel', onNativeTouchEnd);
+    };
+  }, [pdfDoc]);
+
+  // Single-finger horizontal swipe in flip mode
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length === 2) {
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      pinchStartDistRef.current = dist;
-      pinchStartZoomRef.current = zoom;
-    } else if (e.touches.length === 1 && layoutMode === 'flip' && penTool === 'none') {
+    if (e.touches.length === 1 && layoutMode === 'flip' && penTool === 'none') {
       swipeStartRef.current = {
         x: e.touches[0].clientX,
         y: e.touches[0].clientY,
@@ -664,25 +755,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     }
   };
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length === 2 && pinchStartDistRef.current) {
-      e.preventDefault();
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      const ratio = dist / pinchStartDistRef.current;
-      scheduleZoomCommit(pinchStartZoomRef.current * ratio);
-    }
-  };
-
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length < 2 && pinchStartDistRef.current) {
-      pinchStartDistRef.current = null;
-      // Commit crisp render right when fingers lift
-      window.clearTimeout(zoomCommitTimerRef.current);
-      onZoomChange(pendingZoomRef.current);
-    }
     if (swipeStartRef.current && e.changedTouches.length === 1 && layoutMode === 'flip' && penTool === 'none') {
       const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
       const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
@@ -737,7 +810,6 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       onWheel={handleWheel}
       onMouseUp={() => setTimeout(emitSelection, 20)}
       onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       className="relative h-full w-full overflow-auto px-0 sm:px-2 py-1 sm:py-4 outline-none"
       style={{
@@ -749,6 +821,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       {layoutMode === 'scroll' ? (
         <>
           <div
+            ref={zoomContentRef}
             className="flex flex-col items-center pb-20"
             style={{
               transform: liveZoomScale !== 1 ? `scale(${liveZoomScale})` : undefined,
@@ -799,6 +872,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
           </button>
 
           <div
+            ref={zoomContentRef}
             key={`flip-${currentPage}`}
             className={`flex items-start justify-center gap-4 ${
               flipDirRef.current === 'next' ? 'page-flip-next' : 'page-flip-prev'
