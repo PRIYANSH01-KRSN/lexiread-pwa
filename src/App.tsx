@@ -56,7 +56,7 @@ export function App() {
 
   // Reader preferences
   const [theme, setTheme] = useState<ReaderTheme>(
-    () => (localStorage.getItem('lexiread_theme') as ReaderTheme) || 'white'
+    () => (localStorage.getItem('lexiread_theme') as ReaderTheme) || 'sepia'
   );
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(
     () => (localStorage.getItem('lexiread_layout') as LayoutMode) || 'scroll'
