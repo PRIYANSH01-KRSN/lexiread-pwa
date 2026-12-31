@@ -154,10 +154,21 @@ export const SpeedTrainerModal: React.FC<SpeedTrainerModalProps> = ({
 
           {/* Passage */}
           <div
+            onTouchMove={(e) => {
+              if (!training || mode !== 'cursor') return;
+              const touch = e.touches[0];
+              if (!touch) return;
+              const el = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement | null;
+              const idxStr = el?.dataset?.wordIdx;
+              if (idxStr !== undefined) {
+                handleCursorWordHover(Number(idxStr));
+              }
+            }}
             className="font-editorial mb-4 rounded-xl border p-4 text-base leading-relaxed select-none"
             style={{
               backgroundColor: 'var(--reader-elevated)',
               borderColor: 'var(--reader-border)',
+              touchAction: training && mode === 'cursor' ? 'none' : 'auto',
             }}
           >
             {words.map((w, i) => {
@@ -166,6 +177,7 @@ export const SpeedTrainerModal: React.FC<SpeedTrainerModalProps> = ({
               return (
                 <span
                   key={i}
+                  data-word-idx={i}
                   onMouseEnter={() => handleCursorWordHover(i)}
                   onPointerMove={() => handleCursorWordHover(i)}
                   className="inline-block rounded px-0.5 transition-colors"

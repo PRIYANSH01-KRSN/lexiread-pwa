@@ -782,102 +782,6 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
               />
             ))}
           </div>
-
-          {/* Floating Laptop/Tablet Quick-Scroll & Hands-Free Auto-Scroll Pill */}
-          <div
-            className="fixed bottom-4 right-3 z-30 flex items-center gap-0.5 rounded-xl border p-1 shadow-xl backdrop-blur-md sm:bottom-5 sm:right-5 sm:gap-1"
-            style={{
-              backgroundColor: 'var(--reader-elevated)',
-              borderColor: 'var(--reader-border)',
-              color: 'var(--reader-text)',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() =>
-                containerRef.current?.scrollBy({
-                  top: -containerRef.current.clientHeight * 0.65,
-                  behavior: 'smooth',
-                })
-              }
-              title="Scroll Up (Shift+Space)"
-              className="btn-icon h-8 w-8"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                containerRef.current?.scrollBy({
-                  top: containerRef.current.clientHeight * 0.65,
-                  behavior: 'smooth',
-                })
-              }
-              title="Scroll Down (Space)"
-              className="btn-icon h-8 w-8"
-            >
-              <ArrowDown className="h-4 w-4" />
-            </button>
-            <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
-            <button
-              type="button"
-              onClick={onTogglePacer}
-              title="Word-by-Word Reading Pointer"
-              className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition"
-              style={
-                pacerActive
-                  ? {
-                      backgroundColor: 'var(--reader-accent)',
-                      color: 'var(--reader-accent-text)',
-                    }
-                  : { color: 'var(--reader-muted)' }
-              }
-            >
-              <Gauge className="h-3.5 w-3.5" />
-              <span>{pacerActive ? `${pacerWpm} WPM` : 'Pointer'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenSpeedTrainer}
-              title="Train / Change Reading Speed"
-              className="btn-icon px-2 py-1.5 text-[11px] font-semibold"
-              style={{ color: 'var(--reader-accent)' }}
-            >
-              Speed
-            </button>
-            <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
-            <button
-              type="button"
-              onClick={() =>
-                setAutoScrollSpeed((s) => ((s + 1) % 4) as 0 | 1 | 2 | 3)
-              }
-              title="Hands-Free Auto-Scroll (Press P)"
-              className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition"
-              style={
-                autoScrollSpeed > 0
-                  ? {
-                      backgroundColor: 'var(--reader-accent)',
-                      color: 'var(--reader-accent-text)',
-                    }
-                  : { color: 'var(--reader-muted)' }
-              }
-            >
-              {autoScrollSpeed > 0 ? (
-                <Pause className="h-3.5 w-3.5" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {autoScrollSpeed === 0
-                  ? 'Auto'
-                  : autoScrollSpeed === 1
-                    ? '1×'
-                    : autoScrollSpeed === 2
-                      ? '2×'
-                      : '3×'}
-              </span>
-            </button>
-          </div>
         </>
       ) : (
         <div className="relative flex min-h-full items-center justify-center pb-16">
@@ -930,6 +834,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
                 penColor={penColor}
                 penSize={penSize}
                 autoSPen={autoSPen}
+                sPenReadBehavior={sPenReadBehavior}
                 strokeRefreshSignal={strokeRefreshSignal}
               />
             )}
@@ -949,6 +854,110 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
           </button>
         </div>
       )}
+
+      {/* Floating Reading Pointer, Speed & Quick-Scroll Pill (visible in BOTH Scroll & Flip on ALL devices) */}
+      <div
+        className="fixed bottom-4 right-3 z-30 flex items-center gap-0.5 rounded-xl border p-1 shadow-xl backdrop-blur-md sm:bottom-5 sm:right-5 sm:gap-1"
+        style={{
+          backgroundColor: 'var(--reader-elevated)',
+          borderColor: 'var(--reader-border)',
+          color: 'var(--reader-text)',
+        }}
+      >
+        {layoutMode === 'scroll' && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                containerRef.current?.scrollBy({
+                  top: -containerRef.current.clientHeight * 0.65,
+                  behavior: 'smooth',
+                })
+              }
+              title="Scroll Up (Shift+Space)"
+              className="btn-icon h-8 w-8"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                containerRef.current?.scrollBy({
+                  top: containerRef.current.clientHeight * 0.65,
+                  behavior: 'smooth',
+                })
+              }
+              title="Scroll Down (Space)"
+              className="btn-icon h-8 w-8"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+            <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
+          </>
+        )}
+        <button
+          type="button"
+          onClick={onTogglePacer}
+          title="Word-by-Word Reading Pointer"
+          className="flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
+          style={
+            pacerActive
+              ? {
+                  backgroundColor: 'var(--reader-accent)',
+                  color: 'var(--reader-accent-text)',
+                }
+              : { color: 'var(--reader-text)' }
+          }
+        >
+          <Gauge className="h-3.5 w-3.5" />
+          <span>{pacerActive ? `${pacerWpm}` : 'Pointer'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenSpeedTrainer}
+          title="Train / Change Reading Speed"
+          className="btn-icon px-2 py-1.5 text-[11px] font-semibold"
+          style={{ color: 'var(--reader-accent)' }}
+        >
+          Speed
+        </button>
+        {layoutMode === 'scroll' && (
+          <>
+            <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
+            <button
+              type="button"
+              onClick={() =>
+                setAutoScrollSpeed((s) => ((s + 1) % 4) as 0 | 1 | 2 | 3)
+              }
+              title="Hands-Free Auto-Scroll (Press P)"
+              className="flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
+              style={
+                autoScrollSpeed > 0
+                  ? {
+                      backgroundColor: 'var(--reader-accent)',
+                      color: 'var(--reader-accent-text)',
+                    }
+                  : { color: 'var(--reader-muted)' }
+              }
+            >
+              {autoScrollSpeed > 0 ? (
+                <Pause className="h-3.5 w-3.5" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {autoScrollSpeed === 0
+                  ? 'Auto'
+                  : autoScrollSpeed === 1
+                    ? '1×'
+                    : autoScrollSpeed === 2
+                      ? '2×'
+                      : '3×'}
+              </span>
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };

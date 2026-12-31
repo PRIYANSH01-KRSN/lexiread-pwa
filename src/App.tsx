@@ -425,7 +425,7 @@ export function App() {
               </div>
 
               {/* Center: Layout + Zoom + Pen Tools */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:flex-wrap sm:gap-2">
                 {/* Flip vs Scroll Toggle */}
                 <div className="segmented-group">
                   <button
@@ -585,7 +585,7 @@ export function App() {
                       type="button"
                       onClick={() => setPenSize((s) => (s % 3) + 1)}
                       title="Stroke Size"
-                      className="ml-0.5 rounded px-1 text-[10px] font-bold opacity-75 hover:bg-black/5"
+                      className="btn-icon ml-0.5 px-1.5 text-[10px] font-bold opacity-80"
                     >
                       {penSize === 1 ? 'S' : penSize === 2 ? 'M' : 'L'}
                     </button>
@@ -602,7 +602,7 @@ export function App() {
               </div>
 
               {/* Right: Pacer, Notes, Wordbook, Focus, Settings */}
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 {activeBook.format === 'pdf' && (
                   <button
                     type="button"
@@ -640,7 +640,7 @@ export function App() {
                     }
                   >
                     <Gauge className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">
+                    <span>
                       {pacerActive ? `${pacerWpm} WPM` : 'Pointer'}
                     </span>
                   </button>
