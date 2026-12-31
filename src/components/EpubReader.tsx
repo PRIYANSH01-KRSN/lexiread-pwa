@@ -192,6 +192,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
     if (!rendition) return;
     const t = THEME_STYLES[theme];
     const fontStack = FONT_STACKS[readingFont] || FONT_STACKS.literata;
+    const darkGlow = theme === 'dark' ? '0 0 10px rgba(232, 222, 200, 0.14)' : 'none';
     rendition.themes.default({
       body: {
         background: `${t.bg} !important`,
@@ -199,6 +200,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
         'font-family': `${fontStack} !important`,
         'line-height': '1.72 !important',
         padding: '24px 28px !important',
+        'text-shadow': `${darkGlow} !important`,
       },
       'p, div, span, li': {
         color: `${t.color} !important`,
@@ -218,6 +220,7 @@ export const EpubReader: React.FC<EpubReaderProps> = ({
           doc.body.style.color = t.color;
           doc.body.style.fontFamily = fontStack;
           doc.body.style.lineHeight = '1.72';
+          doc.body.style.textShadow = darkGlow;
         }
       } catch {
         // Ignore cross-origin frame access

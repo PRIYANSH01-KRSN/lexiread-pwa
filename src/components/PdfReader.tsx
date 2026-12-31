@@ -273,6 +273,13 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const pinchStartZoomRef = useRef<number>(zoom);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const wheelFlipCooldownRef = useRef<number>(0);
+  const prevPageRef = useRef<number>(currentPage);
+  const flipDirRef = useRef<'next' | 'prev'>('next');
+
+  if (currentPage !== prevPageRef.current) {
+    flipDirRef.current = currentPage > prevPageRef.current ? 'next' : 'prev';
+    prevPageRef.current = currentPage;
+  }
 
   const onTotalPagesRef = useRef(onTotalPages);
   onTotalPagesRef.current = onTotalPages;
@@ -591,6 +598,16 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     }
 
     if (layoutMode === 'flip' && Math.abs(e.deltaX) > 35 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3) {
+      // If zoomed in, let horizontal trackpad pan the page unless already at edge!
+      const el = containerRef.current;
+      const isZoomed = zoom > 1.05;
+      if (isZoomed && el) {
+        const atRightEdge = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+        const atLeftEdge = el.scrollLeft <= 4;
+        if (e.deltaX > 0 && !atRightEdge) return;
+        if (e.deltaX < 0 && !atLeftEdge) return;
+      }
+
       const now = Date.now();
       if (now - wheelFlipCooldownRef.current < 420) return;
       wheelFlipCooldownRef.current = now;
@@ -642,9 +659,17 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
       swipeStartRef.current = null;
 
-      // Only flip if horizontal swipe and no text selected
+      // Only flip if horizontal swipe, no text selected, and NOT panning a zoomed-in page
       const sel = window.getSelection();
-      if ((!sel || sel.isCollapsed) && Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const el = containerRef.current;
+      const isZoomed = zoom > 1.05;
+      if ((!sel || sel.isCollapsed) && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+        if (isZoomed && el) {
+          const atRightEdge = el.scrollLeft + el.clientWidth >= el.scrollWidth - 6;
+          const atLeftEdge = el.scrollLeft <= 6;
+          if (dx < 0 && !atRightEdge) return;
+          if (dx > 0 && !atLeftEdge) return;
+        }
         const step = spreadMode === 'double' && containerWidth >= 1000 ? 2 : 1;
         if (dx < 0) onPageChange(Math.min(totalPages, currentPage + step));
         else onPageChange(Math.max(1, currentPage - step));
@@ -829,7 +854,12 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
             <ChevronLeft className="h-5 w-5" />
           </button>
 
-          <div className={`flex items-start justify-center gap-4 ${isDoubleSpread ? 'flex-row' : ''}`}>
+          <div
+            key={`flip-${currentPage}`}
+            className={`flex items-start justify-center gap-4 ${
+              flipDirRef.current === 'next' ? 'page-flip-next' : 'page-flip-prev'
+            } ${isDoubleSpread ? 'flex-row' : ''}`}
+          >
             <PdfPageView
               pdfDoc={pdfDoc}
               bookId={bookId}

@@ -680,9 +680,19 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZenMode(true)}
-                  title="Focus Mode (Hide Toolbars)"
-                  className="btn-icon p-2 opacity-80"
+                  onClick={() => {
+                    setZenMode(true);
+                    const el = document.documentElement as HTMLElement & {
+                      webkitRequestFullscreen?: () => Promise<void>;
+                    };
+                    if (el.requestFullscreen) {
+                      void el.requestFullscreen().catch(() => {});
+                    } else if (el.webkitRequestFullscreen) {
+                      void el.webkitRequestFullscreen();
+                    }
+                  }}
+                  title="True Fullscreen Focus Mode (Hides Top & Bottom Bars)"
+                  className="btn-icon p-2 opacity-80 shrink-0"
                 >
                   <Maximize2 className="h-4 w-4" />
                 </button>
@@ -724,7 +734,12 @@ export function App() {
           ) : (
             <button
               type="button"
-              onClick={() => setZenMode(false)}
+              onClick={() => {
+                setZenMode(false);
+                if (document.fullscreenElement) {
+                  void document.exitFullscreen().catch(() => {});
+                }
+              }}
               className="btn-surface fixed right-4 top-3 z-40 px-3.5 py-1.5 text-xs shadow-lg"
             >
               Show Controls

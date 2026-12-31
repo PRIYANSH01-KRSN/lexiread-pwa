@@ -153,6 +153,57 @@ body::after {
   );
 }
 
+/* Subtle glossy warm glow on fonts ONLY under Kindle Night (OLED Dark) mode */
+[data-theme="dark"] .font-display,
+[data-theme="dark"] .font-editorial,
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3 {
+  text-shadow:
+    0 0 14px rgba(232, 222, 200, 0.14),
+    0 0 1px rgba(255, 248, 232, 0.22);
+}
+
+/* Realistic 3D Page-Flip Transitions */
+@keyframes pageFlipNext {
+  from {
+    opacity: 0.4;
+    transform: perspective(1400px) rotateY(14deg) translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes pageFlipPrev {
+  from {
+    opacity: 0.4;
+    transform: perspective(1400px) rotateY(-14deg) translateX(-26px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0);
+  }
+}
+
+.page-flip-next {
+  animation: pageFlipNext 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+
+.page-flip-prev {
+  animation: pageFlipPrev 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: right center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-flip-next,
+  .page-flip-prev {
+    animation: none;
+  }
+}
+
 .font-display {
   font-family: var(--font-display);
 }
