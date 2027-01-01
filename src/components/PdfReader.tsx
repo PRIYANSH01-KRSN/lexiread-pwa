@@ -719,24 +719,59 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [layoutMode, spreadMode, containerWidth, currentPage, totalPages, zoom, onPageChange, onZoomChange]);
 
-  // Text selection listener
+  // Text selection listener with true neighboring-span sentence/paragraph extraction
   const emitSelection = useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) return;
-    const text = sel.toString().trim();
-    if (!text || text.length > 1500) return;
+    const rawText = sel.toString().replace(/-\s*\n\s*/g, '').replace(/\s+/g, ' ').trim();
+    if (!rawText || rawText.length > 1800) return;
 
     const range = sel.getRangeAt(0);
     const rect = range.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
 
-    // Grab surrounding text for context-aware lookup
-    const containerText = range.commonAncestorContainer.textContent || '';
-    const contextSentence =
-      containerText.length > 300 ? text : containerText.trim();
+    // Extract true surrounding sentence/paragraph across neighboring PDF.js textLayer spans
+    let contextSentence = rawText;
+    const startEl =
+      range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.startContainer as HTMLElement)
+        : range.startContainer.parentElement;
+    const textLayer = startEl?.closest('.textLayer');
+    const anchorSpan = startEl?.closest('span');
+
+    if (textLayer && anchorSpan) {
+      const spans = Array.from(textLayer.querySelectorAll('span'));
+      const idx = spans.indexOf(anchorSpan);
+      if (idx !== -1) {
+        const slice = spans
+          .slice(Math.max(0, idx - 14), Math.min(spans.length, idx + 15))
+          .map((s) => (s.textContent || '').trim())
+          .filter(Boolean)
+          .join(' ')
+          .replace(/-\s+/g, '')
+          .replace(/\s+/g, ' ');
+
+        // Trim cleanly around the selected text to nearest sentence boundaries if possible
+        const hitIdx = slice.toLowerCase().indexOf(rawText.toLowerCase().slice(0, 24));
+        if (hitIdx !== -1) {
+          const before = slice.slice(0, hitIdx);
+          const after = slice.slice(hitIdx + rawText.length);
+          const lastBreak = Math.max(before.lastIndexOf('. '), before.lastIndexOf('? '), before.lastIndexOf('! '));
+          const sentStart = lastBreak !== -1 ? lastBreak + 2 : Math.max(0, before.length - 110);
+          const nextDot = after.search(/[.!?](\s|$)/);
+          const sentEnd = nextDot !== -1 ? hitIdx + rawText.length + nextDot + 1 : Math.min(slice.length, hitIdx + rawText.length + 120);
+          const extracted = slice.slice(sentStart, sentEnd).trim();
+          if (extracted.length >= rawText.length) {
+            contextSentence = extracted;
+          }
+        } else if (slice.length > rawText.length) {
+          contextSentence = slice.slice(0, 260);
+        }
+      }
+    }
 
     onTextSelect({
-      text,
+      text: rawText,
       contextSentence,
       pageLabel: `Page ${currentPage}`,
       x: rect.left + rect.width / 2,

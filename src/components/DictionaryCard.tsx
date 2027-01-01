@@ -229,16 +229,34 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                 </div>
               )}
 
-              {/* Context quote preview */}
+              {/* Context quote preview + 1-Tap Full Sentence Translation */}
               {contextSentence && contextSentence !== result.query && (
                 <div
-                  className="font-editorial border-t pt-3 text-sm italic"
-                  style={{
-                    borderColor: 'var(--reader-border)',
-                    color: 'var(--reader-muted)',
-                  }}
+                  className="border-t pt-3 space-y-2"
+                  style={{ borderColor: 'var(--reader-border)' }}
                 >
-                  &ldquo;{contextSentence}&rdquo;
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="font-mono-meta text-[10px] uppercase tracking-[0.16em]"
+                      style={{ color: 'var(--reader-muted)' }}
+                    >
+                      Line / Paragraph Context
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onLookupWord(contextSentence)}
+                      className="btn-surface px-2.5 py-0.5 text-[11px]"
+                      style={{ color: 'var(--reader-accent)' }}
+                    >
+                      Translate Full Line
+                    </button>
+                  </div>
+                  <p
+                    className="font-editorial text-sm italic leading-relaxed"
+                    style={{ color: 'var(--reader-muted)' }}
+                  >
+                    &ldquo;{contextSentence}&rdquo;
+                  </p>
                 </div>
               )}
 
