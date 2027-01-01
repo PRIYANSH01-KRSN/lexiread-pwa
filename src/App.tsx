@@ -45,6 +45,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { QuickTipsModal } from './components/QuickTipsModal';
 import { SpeedTrainerModal } from './components/SpeedTrainerModal';
 import { getActiveWpm, setActiveWpm } from './services/speedProfiles';
+import { trackEvent } from './services/analytics';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -199,6 +200,7 @@ export function App() {
 
   useEffect(() => {
     void reloadLibraryData();
+    trackEvent('app_open');
   }, [reloadLibraryData]);
 
   const handleInstallPwa = async () => {
@@ -256,6 +258,7 @@ export function App() {
   const handleOpenBook = async (book: BookRecord) => {
     const now = Date.now();
     await dbService.updateBookProgress(book.id, { lastOpenedAt: now });
+    trackEvent('book_open', { format: book.format });
     setActiveBook({ ...book, lastOpenedAt: now });
     setZoom(1);
     setSelection(null);
@@ -312,6 +315,7 @@ export function App() {
     setLookupOpen(true);
     setLookupLoading(true);
     const res = await lookupMeaning(text, contextSentence);
+    trackEvent('meaning_lookup', { cached: Boolean(res.fromCache) });
     setLookupResult(res);
     setLookupLoading(false);
   };
@@ -352,6 +356,7 @@ export function App() {
       createdAt: Date.now(),
     };
     await dbService.saveNote(item);
+    trackEvent('note_saved');
     await reloadLibraryData();
   };
 

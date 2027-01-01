@@ -185,18 +185,44 @@ export async function lookupMeaning(
     };
   }
 
-  const [hindiTranslation, dictData, aiContextNote] = await Promise.all([
-    fetchHindiTranslation(query),
-    isPhrase
-      ? Promise.resolve<{
-          phonetic?: string;
-          audioUrl?: string;
-          meanings: DictionaryMeaning[];
-          synonyms: string[];
-        }>({ meanings: [], synonyms: [] })
-      : fetchEnglishDictionary(query),
-    fetchGeminiContextNote(query, contextSentence),
-  ]);
+  // Primary: Netlify Edge Caching Proxy (/api/lookup) — 15ms global CDN cache, zero IP rate limits
+  let edgeData: Omit<LookupResult, 'aiContextNote' | 'fromCache' | 'offlineUnavailable'> | null =
+    null;
+  try {
+    const res = await fetch(`/api/lookup?q=${encodeURIComponent(query)}`);
+    if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+      const json = await res.json();
+      if (json && (json.hindiTranslation || (Array.isArray(json.meanings) && json.meanings.length > 0))) {
+        edgeData = json;
+      }
+    }
+  } catch {
+    // Running on localhost or edge unavailable — fall through to direct fetch
+  }
+
+  const [hindiTranslation, dictData, aiContextNote] = edgeData
+    ? [
+        edgeData.hindiTranslation,
+        {
+          phonetic: edgeData.phonetic,
+          audioUrl: edgeData.audioUrl,
+          meanings: edgeData.meanings,
+          synonyms: edgeData.synonyms,
+        },
+        await fetchGeminiContextNote(query, contextSentence),
+      ]
+    : await Promise.all([
+        fetchHindiTranslation(query),
+        isPhrase
+          ? Promise.resolve<{
+              phonetic?: string;
+              audioUrl?: string;
+              meanings: DictionaryMeaning[];
+              synonyms: string[];
+            }>({ meanings: [], synonyms: [] })
+          : fetchEnglishDictionary(query),
+        fetchGeminiContextNote(query, contextSentence),
+      ]);
 
   const result: LookupResult = {
     query,
