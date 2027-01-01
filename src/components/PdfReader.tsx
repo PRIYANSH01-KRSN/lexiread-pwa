@@ -4,6 +4,77 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Gauge, Pause, Play } fro
 import type { LayoutMode, PenTool, SpreadMode } from '../types';
 import { PenCanvasOverlay } from './PenCanvasOverlay';
 
+type PacerMode = 'phrase' | 'line' | 'word';
+
+const SHORT_WORDS = new Set([
+  'a', 'an', 'the', 'of', 'in', 'on', 'to', 'is', 'it', 'at', 'as', 'by', 'or', 'and', 'for', 'be', 'if', 'so', 'we', 'he', 'to',
+]);
+
+function getChunkTimingFactor(chunkText: string, wordCount: number): number {
+  const words = chunkText.trim().split(/\s+/);
+  let total = 0;
+  for (const w of words) {
+    const clean = w.toLowerCase().replace(/[^a-z]/g, '');
+    if (SHORT_WORDS.has(clean)) total += 0.72;
+    else if (clean.length >= 9) total += 1.32;
+    else if (clean.length >= 6) total += 1.12;
+    else total += 0.95;
+  }
+  const avg = Math.max(0.7, total / Math.max(1, words.length));
+  const last = words[words.length - 1] || '';
+  const punctBonus = /[.!?]["”']?$/.test(last)
+    ? 1.75
+    : /[,;:]["”']?$/.test(last)
+      ? 1.35
+      : 1;
+  return wordCount * avg * punctBonus;
+}
+
+function buildPacerChunks(words: WordRect[], mode: PacerMode): (WordRect & { count: number })[] {
+  if (words.length === 0) return [];
+  if (mode === 'word') {
+    return words.map((w) => ({ ...w, count: 1 }));
+  }
+
+  const chunks: (WordRect & { count: number })[] = [];
+  let i = 0;
+  while (i < words.length) {
+    const first = words[i];
+    let minL = first.left;
+    let minT = first.top;
+    let maxR = first.left + first.width;
+    let maxB = first.top + first.height;
+    const textParts: string[] = [first.text];
+    let count = 1;
+
+    const maxGroup = mode === 'line' ? 40 : 3;
+    while (i + count < words.length && count < maxGroup) {
+      const prev = words[i + count - 1];
+      const next = words[i + count];
+      const sameLine = Math.abs(next.top - first.top) < Math.max(10, first.height * 0.65);
+      if (!sameLine) break;
+      if (mode === 'phrase' && /[.!?,;:]["”']?$/.test(prev.text)) break;
+      minL = Math.min(minL, next.left);
+      minT = Math.min(minT, next.top);
+      maxR = Math.max(maxR, next.left + next.width);
+      maxB = Math.max(maxB, next.top + next.height);
+      textParts.push(next.text);
+      count += 1;
+    }
+
+    chunks.push({
+      left: minL,
+      top: minT,
+      width: Math.max(4, maxR - minL),
+      height: Math.max(8, maxB - minT),
+      text: textParts.join(' '),
+      count,
+    });
+    i += count;
+  }
+  return chunks;
+}
+
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',
   import.meta.url
@@ -216,19 +287,33 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         refreshSignal={strokeRefreshSignal}
       />
       {activeWordRect && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-20 rounded-sm"
-          style={{
-            transform: `translate3d(${activeWordRect.left - 2}px, ${activeWordRect.top - 1}px, 0)`,
-            width: `${activeWordRect.width + 4}px`,
-            height: `${activeWordRect.height + 2}px`,
-            backgroundColor: 'rgba(245, 158, 11, 0.34)',
-            borderBottom: '2.5px solid var(--reader-accent)',
-            willChange: 'transform, width, height',
-            transition: 'transform 90ms linear, width 90ms linear',
-          }}
-        />
+        <>
+          {/* Soft horizontal line guide so peripheral vision stays anchored */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 right-0 z-19"
+            style={{
+              top: `${activeWordRect.top - 2}px`,
+              height: `${activeWordRect.height + 4}px`,
+              backgroundColor: 'rgba(217, 138, 78, 0.08)',
+              transition: 'top 140ms ease-out',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 z-20 rounded-[3px]"
+            style={{
+              transform: `translate3d(${activeWordRect.left - 3}px, ${activeWordRect.top - 2}px, 0)`,
+              width: `${activeWordRect.width + 6}px`,
+              height: `${activeWordRect.height + 4}px`,
+              backgroundColor: 'rgba(245, 158, 11, 0.28)',
+              borderBottom: '2.5px solid var(--reader-accent)',
+              boxShadow: '0 0 12px rgba(245, 158, 11, 0.18)',
+              willChange: 'transform, width, height',
+              transition: 'transform 130ms cubic-bezier(0.22, 1, 0.36, 1), width 130ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          />
+        </>
       )}
       <div className="pointer-events-none absolute bottom-2 right-3 z-20 rounded bg-black/45 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
         {pageNumber}
@@ -266,8 +351,15 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const [containerWidth, setContainerWidth] = useState(800);
   const [error, setError] = useState<string | null>(null);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<0 | 1 | 2 | 3>(0);
-  const [wordRects, setWordRects] = useState<WordRect[]>([]);
+  const [wordRects, setWordRects] = useState<(WordRect & { count: number })[]>([]);
   const [wordIndex, setWordIndex] = useState(0);
+  const [pacerMode, setPacerMode] = useState<PacerMode>(
+    () => (localStorage.getItem('readdeck_pacer_mode') as PacerMode) || 'phrase'
+  );
+
+  useEffect(() => {
+    localStorage.setItem('readdeck_pacer_mode', pacerMode);
+  }, [pacerMode]);
 
   // Live GPU preview scale, swipe, and trackpad cooldown state
   const [liveZoomScale, setLiveZoomScale] = useState<number>(1);
@@ -418,7 +510,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       }
 
       if (collected.length > 0) {
-        setWordRects(collected);
+        setWordRects(buildPacerChunks(collected, pacerMode));
         setWordIndex(0);
         return true;
       }
@@ -435,53 +527,72 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     }, 150);
 
     return () => window.clearInterval(timer);
-  }, [pacerActive, currentPage, zoom, layoutMode, spreadMode]);
+  }, [pacerActive, currentPage, zoom, layoutMode, spreadMode, pacerMode]);
 
-  // Advance Word-by-Word Pacer & auto-scroll / auto-turn page at end
+  // Advance Reading Pacer with 2D auto-scroll/pan (works when zoomed in AND in both Scroll & Flip modes!)
   useEffect(() => {
     if (!pacerActive || wordRects.length === 0) return;
 
-    const currentWord = wordRects[wordIndex];
-    if (!currentWord) return;
+    const currentChunk = wordRects[wordIndex];
+    if (!currentChunk) return;
 
-    // Keep active word smoothly centered in Scroll mode
-    if (layoutMode === 'scroll' && containerRef.current) {
-      const pageEl = containerRef.current.querySelector(
+    const container = containerRef.current;
+    if (container) {
+      const pageEl = container.querySelector(
         `[data-page="${currentPage}"]`
       ) as HTMLElement | null;
       if (pageEl) {
-        const wordTopInContainer = pageEl.offsetTop + currentWord.top;
-        const viewTop = containerRef.current.scrollTop;
-        const viewBottom = viewTop + containerRef.current.clientHeight;
-        if (
-          wordTopInContainer > viewBottom - 120 ||
-          wordTopInContainer < viewTop + 60
-        ) {
-          containerRef.current.scrollTo({
-            top: Math.max(0, wordTopInContainer - containerRef.current.clientHeight * 0.35),
-            behavior: 'smooth',
-          });
+        const containerRect = container.getBoundingClientRect();
+        const pageRect = pageEl.getBoundingClientRect();
+        const wordLeftVp = pageRect.left + currentChunk.left;
+        const wordRightVp = wordLeftVp + currentChunk.width;
+        const wordTopVp = pageRect.top + currentChunk.top;
+        const wordBottomVp = wordTopVp + currentChunk.height;
+
+        const scrollDelta: ScrollToOptions = { behavior: 'smooth' };
+        let shouldScroll = false;
+
+        // Vertical auto-follow (Scroll & zoomed Flip!)
+        const vMarginBottom = 115;
+        const vMarginTop = 58;
+        if (wordBottomVp > containerRect.bottom - vMarginBottom || wordTopVp < containerRect.top + vMarginTop) {
+          const offsetFromTop = wordTopVp - containerRect.top;
+          scrollDelta.top = Math.max(0, container.scrollTop + offsetFromTop - container.clientHeight * 0.36);
+          shouldScroll = true;
+        }
+
+        // Horizontal auto-follow when zoomed in!
+        const hMargin = 32;
+        if (container.scrollWidth > container.clientWidth + 4) {
+          if (wordRightVp > containerRect.right - hMargin || wordLeftVp < containerRect.left + hMargin) {
+            const offsetFromLeft = wordLeftVp - containerRect.left;
+            scrollDelta.left = Math.max(0, container.scrollLeft + offsetFromLeft - container.clientWidth * 0.16);
+            shouldScroll = true;
+          }
+        }
+
+        if (shouldScroll) {
+          container.scrollTo(scrollDelta);
         }
       }
     }
 
     const baseMs = 60000 / Math.max(60, pacerWpm);
-    const endsSentence = /[.!?]["”']?$/.test(currentWord.text);
-    const endsClause = /[,;:]["”']?$/.test(currentWord.text);
-    const delayMs = endsSentence ? baseMs * 1.45 : endsClause ? baseMs * 1.2 : baseMs;
+    const delayMs = baseMs * getChunkTimingFactor(currentChunk.text, currentChunk.count);
 
     const timeout = window.setTimeout(() => {
       if (wordIndex + 1 < wordRects.length) {
         setWordIndex((i) => i + 1);
       } else if (currentPage < totalPages) {
         onPageChange(currentPage + 1);
+        containerRef.current?.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
       } else {
         onTogglePacer();
       }
     }, delayMs);
 
     return () => window.clearTimeout(timeout);
-  }, [pacerActive, wordRects, wordIndex, pacerWpm, layoutMode, currentPage, totalPages, onPageChange, onTogglePacer]);
+  }, [pacerActive, wordRects, wordIndex, pacerWpm, currentPage, totalPages, onPageChange, onTogglePacer]);
 
   // Hands-free silky Auto-Scroll (great for laptop reading without touching mouse/keys)
   useEffect(() => {
@@ -969,10 +1080,43 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
             <div className="mx-0.5 h-4 w-px opacity-25" style={{ backgroundColor: 'var(--reader-text)' }} />
           </>
         )}
+        {pacerActive && (
+          <>
+            <button
+              type="button"
+              onClick={() => setWordIndex((i) => Math.max(0, i - 1))}
+              title="Previous phrase/word"
+              className="btn-icon h-7 w-7"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setWordIndex((i) => Math.min(Math.max(0, wordRects.length - 1), i + 1))}
+              title="Next phrase/word"
+              className="btn-icon h-7 w-7"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setPacerMode((m) =>
+                  m === 'phrase' ? 'line' : m === 'line' ? 'word' : 'phrase'
+                )
+              }
+              title="Switch Reading Mode: Phrase (Best Comprehension) / Line Ruler / Single Word"
+              className="btn-icon px-2 py-1 text-[11px] font-semibold capitalize"
+              style={{ color: 'var(--reader-text)' }}
+            >
+              {pacerMode}
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={onTogglePacer}
-          title="Word-by-Word Reading Pointer"
+          title="Smart Reading Pointer (Phrase / Line / Word)"
           className="flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
           style={
             pacerActive
