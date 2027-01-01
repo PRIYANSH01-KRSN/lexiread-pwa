@@ -44,8 +44,19 @@ import { AddNoteModal } from './components/AddNoteModal';
 import { SettingsModal } from './components/SettingsModal';
 import { QuickTipsModal } from './components/QuickTipsModal';
 import { SpeedTrainerModal } from './components/SpeedTrainerModal';
+import { SyncAccountModal } from './components/SyncAccountModal';
 import { getActiveWpm, setActiveWpm } from './services/speedProfiles';
 import { trackEvent } from './services/analytics';
+import {
+  deleteNoteFromCloud,
+  deleteVocabFromCloud,
+  pushNoteToCloud,
+  pushProgressToCloud,
+  pushVocabToCloud,
+  supabase,
+  syncAllWithCloud,
+} from './services/supabase';
+import type { User } from '@supabase/supabase-js';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -119,6 +130,10 @@ export function App() {
   const [sPenReadBehavior, setSPenReadBehavior] = useState<'fade' | 'off' | 'permanent'>(
     () => (localStorage.getItem('readdeck_spen_behavior') as 'fade' | 'off' | 'permanent') || 'fade'
   );
+  const [syncUser, setSyncUser] = useState<User | null>(null);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
   useEffect(() => {
     localStorage.setItem('readdeck_spen_behavior', sPenReadBehavior);
@@ -198,10 +213,41 @@ export function App() {
     setVocab(v);
   }, []);
 
+  const runSync = useCallback(
+    async (userId: string) => {
+      setSyncing(true);
+      try {
+        await syncAllWithCloud(userId);
+        await reloadLibraryData();
+        setLastSyncedAt(Date.now());
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [reloadLibraryData]
+  );
+
   useEffect(() => {
     void reloadLibraryData();
     trackEvent('app_open');
-  }, [reloadLibraryData]);
+
+    void supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setSyncUser(data.user);
+        void runSync(data.user.id);
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      setSyncUser(nextUser);
+      if (nextUser) {
+        void runSync(nextUser.id);
+      }
+    });
+
+    return () => sub.subscription.unsubscribe();
+  }, [reloadLibraryData, runSync]);
 
   const handleInstallPwa = async () => {
     if (installPrompt) {
@@ -282,13 +328,17 @@ export function App() {
   const handlePageChange = useCallback((page: number) => {
     setActiveBook((prev) => {
       if (!prev || prev.currentPage === page) return prev;
+      const updated = { ...prev, currentPage: page, lastOpenedAt: Date.now() };
       void dbService.updateBookProgress(prev.id, {
         currentPage: page,
-        lastOpenedAt: Date.now(),
+        lastOpenedAt: updated.lastOpenedAt,
       });
-      return { ...prev, currentPage: page };
+      if (syncUser) {
+        void pushProgressToCloud(syncUser.id, updated);
+      }
+      return updated;
     });
-  }, []);
+  }, [syncUser]);
 
   const handleEpubCfiChange = useCallback(
     (cfi: string, progressPct: number) => {
@@ -337,6 +387,9 @@ export function App() {
       createdAt: Date.now(),
     };
     await dbService.saveVocab(entry);
+    if (syncUser) {
+      void pushVocabToCloud(syncUser.id, entry);
+    }
     await reloadLibraryData();
   };
 
@@ -356,6 +409,9 @@ export function App() {
       createdAt: Date.now(),
     };
     await dbService.saveNote(item);
+    if (syncUser) {
+      void pushNoteToCloud(syncUser.id, item);
+    }
     trackEvent('note_saved');
     await reloadLibraryData();
   };
@@ -378,6 +434,7 @@ export function App() {
           vocabCount={vocab.length}
           notesCount={notes.length}
           activeWpm={pacerWpm}
+          syncEmail={syncUser?.email || null}
           canInstallPwa={!isStandalone}
           onInstallPwa={() => void handleInstallPwa()}
           onUploadFiles={handleUploadFiles}
@@ -391,6 +448,7 @@ export function App() {
           onOpenSpeedTrainer={() => setSpeedTrainerOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenTips={() => setTipsOpen(true)}
+          onOpenSync={() => setSyncOpen(true)}
         />
       ) : (
         <div
@@ -895,12 +953,32 @@ export function App() {
         onClose={() => setDrawerOpen(false)}
         onDeleteNote={async (id) => {
           await dbService.deleteNote(id);
+          if (syncUser) void deleteNoteFromCloud(syncUser.id, id);
           await reloadLibraryData();
         }}
         onDeleteVocab={async (id) => {
           await dbService.deleteVocab(id);
+          if (syncUser) void deleteVocabFromCloud(syncUser.id, id);
           await reloadLibraryData();
         }}
+      />
+
+      {/* Optional Cloud Sync & Account Modal */}
+      <SyncAccountModal
+        open={syncOpen}
+        user={syncUser}
+        syncing={syncing}
+        lastSyncedAt={lastSyncedAt}
+        onSyncNow={() => (syncUser ? runSync(syncUser.id) : Promise.resolve())}
+        onSignedIn={async (u) => {
+          setSyncUser(u);
+          await runSync(u.id);
+        }}
+        onSignedOut={() => {
+          setSyncUser(null);
+          setLastSyncedAt(null);
+        }}
+        onClose={() => setSyncOpen(false)}
       />
 
       {/* Settings Modal */}

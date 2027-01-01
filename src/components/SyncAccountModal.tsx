@@ -1,0 +1,242 @@
+import React, { useState } from 'react';
+import { Cloud, CloudOff, Loader2, LogOut, Mail, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
+import { sendEmailOtp, signOutAccount, verifyEmailOtp } from '../services/supabase';
+
+interface SyncAccountModalProps {
+  open: boolean;
+  user: User | null;
+  syncing: boolean;
+  lastSyncedAt: number | null;
+  onSyncNow: () => Promise<void>;
+  onSignedIn: (user: User) => Promise<void>;
+  onSignedOut: () => void;
+  onClose: () => void;
+}
+
+export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
+  open,
+  user,
+  syncing,
+  lastSyncedAt,
+  onSyncNow,
+  onSignedIn,
+  onSignedOut,
+  onClose,
+}) => {
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<'email' | 'otp'>('email');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  const handleSendCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    const res = await sendEmailOtp(email);
+    setLoading(false);
+    if (res.error) {
+      setError(res.error);
+    } else {
+      setStep('otp');
+      setMessage('Check your email for the 6-digit login code or magic link.');
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otp.trim()) return;
+    setLoading(true);
+    setError(null);
+    const res = await verifyEmailOtp(email, otp);
+    setLoading(false);
+    if (res.error) {
+      setError(res.error);
+    } else if (res.user) {
+      await onSignedIn(res.user);
+      setStep('email');
+      setOtp('');
+    }
+  };
+
+  const handleSignOut = async () => {
+    setLoading(true);
+    await signOutAccount();
+    setLoading(false);
+    onSignedOut();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+      <div
+        className="animate-folio w-full max-w-md border p-6 shadow-2xl"
+        style={{
+          backgroundColor: 'var(--reader-elevated)',
+          borderColor: 'var(--reader-border-strong)',
+          color: 'var(--reader-text)',
+        }}
+      >
+        <div
+          className="mb-4 flex items-center justify-between border-b pb-3"
+          style={{ borderColor: 'var(--reader-border)' }}
+        >
+          <div className="flex items-center gap-2">
+            {user ? (
+              <Cloud className="h-4 w-4" style={{ color: 'var(--reader-accent)' }} />
+            ) : (
+              <CloudOff className="h-4 w-4" style={{ color: 'var(--reader-muted)' }} />
+            )}
+            <h2 className="font-display text-2xl font-semibold">
+              {user ? 'Cloud Sync Active' : 'Optional Cloud Sync'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-icon p-1.5 opacity-65 hover:opacity-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {user ? (
+          <div className="space-y-4">
+            <div
+              className="border p-3.5"
+              style={{
+                backgroundColor: 'var(--reader-surface)',
+                borderColor: 'var(--reader-border)',
+              }}
+            >
+              <p className="font-mono-meta text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                Signed in as
+              </p>
+              <p className="mt-0.5 truncate text-sm font-semibold">{user.email}</p>
+              {lastSyncedAt && (
+                <p className="font-mono-meta mt-1 text-[10px]" style={{ color: 'var(--reader-accent)' }}>
+                  Last synced: {new Date(lastSyncedAt).toLocaleTimeString()}
+                </p>
+              )}
+            </div>
+
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--reader-muted)' }}>
+              Your Margin Notes, Lexicon flashcards, Reading Progress, and Speed Profiles sync automatically across your Laptop, Tablet, and Phone.
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={() => void onSyncNow()}
+                className="btn-primary flex-1 py-2.5 text-xs uppercase tracking-wider disabled:opacity-60"
+              >
+                {syncing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                <span>{syncing ? 'Syncing...' : 'Sync Now'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleSignOut()}
+                className="btn-surface px-4 py-2.5 text-xs text-rose-500"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div
+              className="flex items-start gap-2.5 border p-3 text-xs leading-relaxed"
+              style={{
+                backgroundColor: 'var(--reader-surface)',
+                borderColor: 'var(--reader-border)',
+                color: 'var(--reader-muted)',
+              }}
+            >
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--reader-accent)' }} />
+              <span>
+                Guest mode is always 100% free &amp; offline. Sign in with your email only if you want to sync your Notes, Lexicon &amp; Progress across devices.
+              </span>
+            </div>
+
+            {step === 'email' ? (
+              <form onSubmit={handleSendCode} className="space-y-3">
+                <div>
+                  <label className="font-mono-meta mb-1.5 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                    Email Address
+                  </label>
+                  <div className="flex items-center border px-3" style={{ borderColor: 'var(--reader-border)' }}>
+                    <Mail className="mr-2 h-4 w-4 opacity-50" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full bg-transparent py-2.5 text-sm outline-none"
+                    />
+                  </div>
+                </div>
+                {error && <p className="text-xs text-rose-500">{error}</p>}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary w-full py-2.5 text-xs uppercase tracking-wider disabled:opacity-50"
+                >
+                  {loading ? 'Sending...' : 'Send Login Code / Link'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyCode} className="space-y-3">
+                {message && <p className="text-xs" style={{ color: 'var(--reader-accent)' }}>{message}</p>}
+                <div>
+                  <label className="font-mono-meta mb-1.5 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                    6-Digit Code from Email
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="123456"
+                    className="font-mono-meta w-full border bg-transparent px-3 py-2.5 text-center text-base tracking-[0.3em] outline-none"
+                    style={{ borderColor: 'var(--reader-border)' }}
+                  />
+                </div>
+                {error && <p className="text-xs text-rose-500">{error}</p>}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStep('email')}
+                    className="btn-surface px-4 py-2.5 text-xs"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="btn-primary flex-1 py-2.5 text-xs uppercase tracking-wider disabled:opacity-50"
+                  >
+                    {loading ? 'Verifying...' : 'Verify & Sync'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

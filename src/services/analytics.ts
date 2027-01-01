@@ -1,3 +1,5 @@
+import { supabase } from './supabase';
+
 type AnalyticsEvent =
   | 'app_open'
   | 'book_open'
@@ -18,8 +20,8 @@ function getDeviceClass(): string {
 
 /**
  * Privacy-first anonymous telemetry:
+ * Logs aggregate feature usage to both Netlify Edge Logs and Supabase analytics_events.
  * Never sends book titles, words, notes, or user identifiers.
- * Silently no-ops offline or on local dev servers.
  */
 export function trackEvent(
   event: AnalyticsEvent,
@@ -31,10 +33,11 @@ export function trackEvent(
     return;
   }
 
+  const device = getDeviceClass();
   const payload = JSON.stringify({
     event,
     meta: {
-      device: getDeviceClass(),
+      device,
       ...meta,
     },
   });
@@ -46,6 +49,17 @@ export function trackEvent(
       body: payload,
       keepalive: true,
     }).catch(() => {});
+
+    void supabase
+      .from('analytics_events')
+      .insert({
+        event,
+        device,
+        format: typeof meta?.format === 'string' ? meta.format : null,
+        theme: typeof meta?.theme === 'string' ? meta.theme : null,
+        cached: typeof meta?.cached === 'boolean' ? meta.cached : null,
+      })
+      .then(() => {}, () => {});
   } catch {
     // Ignore network errors
   }

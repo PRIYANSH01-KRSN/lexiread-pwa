@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BookMarked,
+  Cloud,
   Download,
   Gauge,
   HelpCircle,
@@ -19,6 +20,7 @@ interface LibraryViewProps {
   vocabCount: number;
   notesCount: number;
   activeWpm: number;
+  syncEmail?: string | null;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
   onUploadFiles: (files: FileList | File[]) => Promise<void>;
@@ -29,6 +31,7 @@ interface LibraryViewProps {
   onOpenSpeedTrainer: () => void;
   onOpenSettings: () => void;
   onOpenTips: () => void;
+  onOpenSync: () => void;
 }
 
 // Curated scholarly bookcloth palettes (Penguin Clothbound / Folio Society inspired)
@@ -54,6 +57,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   vocabCount,
   notesCount,
   activeWpm,
+  syncEmail,
   canInstallPwa,
   onInstallPwa,
   onUploadFiles,
@@ -64,6 +68,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onOpenSpeedTrainer,
   onOpenSettings,
   onOpenTips,
+  onOpenSync,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -200,6 +205,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               {notesCount > 0 && (
                 <span className="font-mono-meta text-[10px] opacity-65">{notesCount}</span>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSync}
+              className="btn-surface px-3 py-2 text-xs"
+              title={syncEmail ? `Synced: ${syncEmail}` : 'Optional Cloud Sync'}
+            >
+              <Cloud className="h-3.5 w-3.5" style={{ color: syncEmail ? '#15803d' : 'var(--reader-accent)' }} />
+              <span>{syncEmail ? 'Synced' : 'Sync'}</span>
             </button>
             <button
               type="button"
