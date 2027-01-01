@@ -73,6 +73,13 @@ export interface DictionaryMeaning {
   }[];
 }
 
+export interface WikiSummary {
+  title: string;
+  description?: string;
+  extract: string;
+  url?: string;
+}
+
 export interface LookupResult {
   query: string;
   isPhrase: boolean;
@@ -81,6 +88,7 @@ export interface LookupResult {
   hindiTranslation: string;
   meanings: DictionaryMeaning[];
   synonyms: string[];
+  wikiSummary?: WikiSummary;
   aiContextNote?: string;
   fromCache?: boolean;
   offlineUnavailable?: boolean;

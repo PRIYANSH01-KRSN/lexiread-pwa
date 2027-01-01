@@ -105,6 +105,38 @@ async function fetchEnglishDict(word: string): Promise<{
   }
 }
 
+async function fetchWikiConcept(term: string) {
+  const words = term.trim().split(/\s+/);
+  if (words.length === 0 || words.length > 5 || term.length > 80) return undefined;
+
+  const formatted = words
+    .map((w) => (w.length > 1 ? w : w))
+    .join("_");
+
+  try {
+    const res = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(formatted)}`,
+      {
+        headers: {
+          "accept": "application/json",
+          "user-agent": "ReadDeck/1.0 (https://readdeck.netlify.app)",
+        },
+      }
+    );
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    if (!data?.extract || data.type === "disambiguation") return undefined;
+    return {
+      title: String(data.title || term),
+      description: typeof data.description === "string" ? data.description : undefined,
+      extract: String(data.extract).slice(0, 420),
+      url: data?.content_urls?.desktop?.page,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 export default async (request: Request) => {
   const url = new URL(request.url);
   const rawQuery = (url.searchParams.get("q") || "").trim();
@@ -119,11 +151,12 @@ export default async (request: Request) => {
   const normalized = rawQuery.toLowerCase();
   const isPhrase = normalized.includes(" ");
 
-  const [hindiTranslation, dictData] = await Promise.all([
+  const [hindiTranslation, dictData, wikiSummary] = await Promise.all([
     fetchHindi(rawQuery),
     isPhrase
       ? Promise.resolve({ meanings: [], synonyms: [] })
       : fetchEnglishDict(normalized),
+    fetchWikiConcept(rawQuery),
   ]);
 
   const payload = {
@@ -134,9 +167,12 @@ export default async (request: Request) => {
     hindiTranslation,
     meanings: dictData.meanings,
     synonyms: dictData.synonyms,
+    wikiSummary,
   };
 
-  const hasContent = Boolean(hindiTranslation || dictData.meanings.length > 0);
+  const hasContent = Boolean(
+    hindiTranslation || dictData.meanings.length > 0 || wikiSummary
+  );
 
   return new Response(JSON.stringify(payload), {
     status: 200,

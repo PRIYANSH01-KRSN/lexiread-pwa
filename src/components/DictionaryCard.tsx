@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import {
+  Atom,
   BookmarkPlus,
   Check,
+  ExternalLink,
   Loader2,
   NotebookPen,
   Sparkles,
@@ -203,6 +205,47 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                     No English dictionary entry found, though the Hindi meaning is shown above.
                   </p>
                 )
+              )}
+
+              {/* Science, Technology & Exam Concept Reference */}
+              {result.wikiSummary && (
+                <div
+                  className="border p-3.5 text-sm"
+                  style={{
+                    backgroundColor: 'var(--reader-surface)',
+                    borderColor: 'var(--reader-border)',
+                  }}
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span
+                      className="font-mono-meta flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em]"
+                      style={{ color: 'var(--reader-accent)' }}
+                    >
+                      <Atom className="h-3.5 w-3.5" />
+                      <span>Science &amp; Concept Reference</span>
+                    </span>
+                    {result.wikiSummary.url && (
+                      <a
+                        href={result.wikiSummary.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono-meta flex items-center gap-1 text-[10px] uppercase tracking-wider hover:underline"
+                        style={{ color: 'var(--reader-muted)' }}
+                      >
+                        <span>Read More</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                  {result.wikiSummary.description && (
+                    <p className="text-xs font-semibold opacity-80">
+                      {result.wikiSummary.description}
+                    </p>
+                  )}
+                  <p className="font-editorial mt-1.5 text-[15px] leading-relaxed">
+                    {result.wikiSummary.extract}
+                  </p>
+                </div>
               )}
 
               {/* Synonyms */}

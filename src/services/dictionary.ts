@@ -1,4 +1,4 @@
-import type { DictionaryMeaning, LookupResult } from '../types';
+import type { DictionaryMeaning, LookupResult, WikiSummary } from '../types';
 import { dbService } from './db';
 
 function cleanQuery(raw: string): string {
@@ -116,6 +116,27 @@ async function fetchEnglishDictionary(word: string): Promise<{
   }
 }
 
+async function fetchWikiConcept(term: string): Promise<WikiSummary | undefined> {
+  const words = term.trim().split(/\s+/);
+  if (words.length === 0 || words.length > 5 || term.length > 80) return undefined;
+  try {
+    const res = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(words.join('_'))}`
+    );
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    if (!data?.extract || data.type === 'disambiguation') return undefined;
+    return {
+      title: String(data.title || term),
+      description: typeof data.description === 'string' ? data.description : undefined,
+      extract: String(data.extract).slice(0, 420),
+      url: data?.content_urls?.desktop?.page,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 async function fetchGeminiContextNote(
   query: string,
   contextSentence?: string
@@ -200,7 +221,7 @@ export async function lookupMeaning(
     // Running on localhost or edge unavailable — fall through to direct fetch
   }
 
-  const [hindiTranslation, dictData, aiContextNote] = edgeData
+  const [hindiTranslation, dictData, wikiSummary, aiContextNote] = edgeData
     ? [
         edgeData.hindiTranslation,
         {
@@ -209,6 +230,7 @@ export async function lookupMeaning(
           meanings: edgeData.meanings,
           synonyms: edgeData.synonyms,
         },
+        edgeData.wikiSummary,
         await fetchGeminiContextNote(query, contextSentence),
       ]
     : await Promise.all([
@@ -221,6 +243,7 @@ export async function lookupMeaning(
               synonyms: string[];
             }>({ meanings: [], synonyms: [] })
           : fetchEnglishDictionary(query),
+        fetchWikiConcept(query),
         fetchGeminiContextNote(query, contextSentence),
       ]);
 
@@ -232,10 +255,11 @@ export async function lookupMeaning(
     hindiTranslation,
     meanings: dictData.meanings,
     synonyms: dictData.synonyms,
+    wikiSummary,
     aiContextNote,
   };
 
-  if (hindiTranslation || dictData.meanings.length > 0) {
+  if (hindiTranslation || dictData.meanings.length > 0 || wikiSummary) {
     await dbService.cacheLookup(result);
   }
 
