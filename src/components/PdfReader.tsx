@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Gauge, Pause, Play } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Gauge, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import type { LayoutMode, PenTool, SpreadMode } from '../types';
 import { PenCanvasOverlay } from './PenCanvasOverlay';
 
@@ -110,6 +110,7 @@ interface PdfReaderProps {
   sPenReadBehavior?: 'fade' | 'off' | 'permanent';
   strokeRefreshSignal: number;
   pacerActive: boolean;
+  pacerPaused?: boolean;
   pacerWpm: number;
   onTogglePacer: () => void;
   onOpenSpeedTrainer: () => void;
@@ -336,6 +337,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   sPenReadBehavior = 'fade',
   strokeRefreshSignal,
   pacerActive,
+  pacerPaused = false,
   pacerWpm,
   onTogglePacer,
   onOpenSpeedTrainer,
@@ -356,10 +358,26 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   const [pacerMode, setPacerMode] = useState<PacerMode>(
     () => (localStorage.getItem('readdeck_pacer_mode') as PacerMode) || 'phrase'
   );
+  const [pacerSpeak, setPacerSpeak] = useState<boolean>(false);
 
   useEffect(() => {
     localStorage.setItem('readdeck_pacer_mode', pacerMode);
   }, [pacerMode]);
+
+  // Cancel speech synthesis whenever pointer stops or pauses
+  useEffect(() => {
+    if ((!pacerActive || pacerPaused || !pacerSpeak) && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [pacerActive, pacerPaused, pacerSpeak]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // Live GPU preview scale, swipe, and trackpad cooldown state
   const [liveZoomScale, setLiveZoomScale] = useState<number>(1);
@@ -529,9 +547,9 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     return () => window.clearInterval(timer);
   }, [pacerActive, currentPage, zoom, layoutMode, spreadMode, pacerMode]);
 
-  // Advance Reading Pacer with 2D auto-scroll/pan (works when zoomed in AND in both Scroll & Flip modes!)
+  // Advance Reading Pacer with 2D auto-scroll/pan, auto-pause on lookup, and optional Read-Aloud TTS sync!
   useEffect(() => {
-    if (!pacerActive || wordRects.length === 0) return;
+    if (!pacerActive || pacerPaused || wordRects.length === 0) return;
 
     const currentChunk = wordRects[wordIndex];
     if (!currentChunk) return;
@@ -577,10 +595,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       }
     }
 
-    const baseMs = 60000 / Math.max(60, pacerWpm);
-    const delayMs = baseMs * getChunkTimingFactor(currentChunk.text, currentChunk.count);
-
-    const timeout = window.setTimeout(() => {
+    const advance = () => {
       if (wordIndex + 1 < wordRects.length) {
         setWordIndex((i) => i + 1);
       } else if (currentPage < totalPages) {
@@ -589,10 +604,35 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       } else {
         onTogglePacer();
       }
-    }, delayMs);
+    };
+
+    // Read-Aloud TTS synced mode
+    if (pacerSpeak && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      let cancelled = false;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(currentChunk.text);
+      utter.lang = 'en-US';
+      utter.rate = Math.min(1.65, Math.max(0.7, pacerWpm / 190));
+      utter.onend = () => {
+        if (!cancelled) advance();
+      };
+      utter.onerror = () => {
+        if (!cancelled) advance();
+      };
+      window.speechSynthesis.speak(utter);
+      return () => {
+        cancelled = true;
+        window.speechSynthesis.cancel();
+      };
+    }
+
+    const baseMs = 60000 / Math.max(60, pacerWpm);
+    const delayMs = baseMs * getChunkTimingFactor(currentChunk.text, currentChunk.count);
+
+    const timeout = window.setTimeout(advance, delayMs);
 
     return () => window.clearTimeout(timeout);
-  }, [pacerActive, wordRects, wordIndex, pacerWpm, currentPage, totalPages, onPageChange, onTogglePacer]);
+  }, [pacerActive, pacerPaused, pacerSpeak, wordRects, wordIndex, pacerWpm, currentPage, totalPages, onPageChange, onTogglePacer]);
 
   // Hands-free silky Auto-Scroll (great for laptop reading without touching mouse/keys)
   useEffect(() => {
@@ -703,6 +743,42 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       y: rect.top,
     });
   }, [currentPage, onTextSelect]);
+
+  // Click / Tap anywhere on active page while Pacer is ON to jump the pointer straight there
+  const handlePacerJumpClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!pacerActive || penTool !== 'none' || wordRects.length === 0) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
+
+      const pageEl = (e.target as HTMLElement)?.closest(
+        `[data-page="${currentPage}"]`
+      ) as HTMLElement | null;
+      if (!pageEl) return;
+
+      const rect = pageEl.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < wordRects.length; i++) {
+        const w = wordRects[i];
+        const cx = w.left + w.width / 2;
+        const cy = w.top + w.height / 2;
+        // Strongly prioritize matching the same line vertically
+        const dy = Math.abs(cy - clickY) * 3;
+        const dx = Math.abs(cx - clickX);
+        const dist = dy + dx;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      setWordIndex(bestIdx);
+    },
+    [pacerActive, penTool, wordRects, currentPage]
+  );
 
   // Listen to selectionchange so Android/Samsung Tab long-press & handle drags show our bar IMMEDIATELY
   useEffect(() => {
@@ -919,6 +995,7 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
       ref={containerRef}
       tabIndex={0}
       onWheel={handleWheel}
+      onClick={handlePacerJumpClick}
       onMouseUp={() => setTimeout(emitSelection, 20)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -1110,6 +1187,22 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
               style={{ color: 'var(--reader-text)' }}
             >
               {pacerMode}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPacerSpeak((s) => !s)}
+              title={pacerSpeak ? 'Mute Read-Aloud' : 'Sync Read-Aloud Voice with Pointer'}
+              className="btn-icon h-7 w-7"
+              style={
+                pacerSpeak
+                  ? {
+                      backgroundColor: 'var(--reader-accent-soft)',
+                      color: 'var(--reader-accent)',
+                    }
+                  : undefined
+              }
+            >
+              {pacerSpeak ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             </button>
           </>
         )}

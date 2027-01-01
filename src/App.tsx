@@ -763,6 +763,7 @@ export function App() {
                 sPenReadBehavior={sPenReadBehavior}
                 strokeRefreshSignal={strokeRefreshSignal}
                 pacerActive={pacerActive}
+                pacerPaused={lookupOpen || Boolean(selection) || Boolean(noteModalData)}
                 pacerWpm={pacerWpm}
                 onTogglePacer={() => setPacerActive((p) => !p)}
                 onOpenSpeedTrainer={() => setSpeedTrainerOpen(true)}
