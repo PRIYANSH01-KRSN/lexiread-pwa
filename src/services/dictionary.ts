@@ -62,76 +62,115 @@ interface FreeDictEntry {
   }[];
 }
 
+function getLemmaCandidates(word: string): string[] {
+  const w = word.toLowerCase();
+  const candidates = [w];
+  if (w.endsWith('ies') && w.length > 4) candidates.push(w.slice(0, -3) + 'y');
+  if (w.endsWith('es') && w.length > 4) candidates.push(w.slice(0, -2));
+  if (w.endsWith('s') && w.length > 3 && !w.endsWith('ss')) candidates.push(w.slice(0, -1));
+  if (w.endsWith('ing') && w.length > 5) {
+    candidates.push(w.slice(0, -3));
+    candidates.push(w.slice(0, -3) + 'e');
+  }
+  if (w.endsWith('ed') && w.length > 4) {
+    candidates.push(w.slice(0, -2));
+    candidates.push(w.slice(0, -1));
+  }
+  if (w.endsWith('ly') && w.length > 4) candidates.push(w.slice(0, -2));
+  return Array.from(new Set(candidates));
+}
+
 async function fetchEnglishDictionary(word: string): Promise<{
   phonetic?: string;
   audioUrl?: string;
   meanings: DictionaryMeaning[];
   synonyms: string[];
 }> {
-  try {
-    const res = await fetch(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.toLowerCase())}`
-    );
-    if (!res.ok) {
-      return { meanings: [], synonyms: [] };
-    }
-    const entries: FreeDictEntry[] = await res.json();
-    const first = entries[0];
-    if (!first) return { meanings: [], synonyms: [] };
+  for (const candidate of getLemmaCandidates(word)) {
+    try {
+      const res = await fetch(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(candidate)}`
+      );
+      if (!res.ok) continue;
+      const entries: FreeDictEntry[] = await res.json();
+      const first = entries[0];
+      if (!first) continue;
 
-    const phonetic =
-      first.phonetic ||
-      first.phonetics?.find((p) => p.text)?.text ||
-      undefined;
+      const phonetic =
+        first.phonetic ||
+        first.phonetics?.find((p) => p.text)?.text ||
+        undefined;
 
-    const audioUrl =
-      first.phonetics?.find((p) => p.audio && p.audio.length > 0)?.audio ||
-      undefined;
+      const audioUrl =
+        first.phonetics?.find((p) => p.audio && p.audio.length > 0)?.audio ||
+        undefined;
 
-    const synSet = new Set<string>();
-    const meanings: DictionaryMeaning[] = (first.meanings || []).map((m) => {
-      (m.synonyms || []).forEach((s) => synSet.add(s));
-      const defs = (m.definitions || []).slice(0, 3).map((d) => {
-        (d.synonyms || []).forEach((s) => synSet.add(s));
+      const synSet = new Set<string>();
+      const meanings: DictionaryMeaning[] = (first.meanings || []).map((m) => {
+        (m.synonyms || []).forEach((s) => synSet.add(s));
+        const defs = (m.definitions || []).slice(0, 3).map((d) => {
+          (d.synonyms || []).forEach((s) => synSet.add(s));
+          return {
+            definition: d.definition || '',
+            example: d.example,
+            synonyms: d.synonyms?.slice(0, 4),
+          };
+        });
         return {
-          definition: d.definition || '',
-          example: d.example,
-          synonyms: d.synonyms?.slice(0, 4),
+          partOfSpeech: m.partOfSpeech || 'word',
+          definitions: defs,
         };
       });
-      return {
-        partOfSpeech: m.partOfSpeech || 'word',
-        definitions: defs,
-      };
-    });
 
-    return {
-      phonetic,
-      audioUrl,
-      meanings,
-      synonyms: Array.from(synSet).slice(0, 8),
-    };
-  } catch {
-    return { meanings: [], synonyms: [] };
+      return {
+        phonetic,
+        audioUrl,
+        meanings,
+        synonyms: Array.from(synSet).slice(0, 8),
+      };
+    } catch {
+      // Try next lemma
+    }
   }
+  return { meanings: [], synonyms: [] };
+}
+
+async function fetchWikiSummaryByTitle(title: string): Promise<WikiSummary | undefined> {
+  const res = await fetch(
+    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+      title.replace(/\s+/g, '_')
+    )}`
+  );
+  if (!res.ok) return undefined;
+  const data = await res.json();
+  if (!data?.extract || data.type === 'disambiguation') return undefined;
+  return {
+    title: String(data.title || title),
+    description: typeof data.description === 'string' ? data.description : undefined,
+    extract: String(data.extract).slice(0, 420),
+    url: data?.content_urls?.desktop?.page,
+  };
 }
 
 async function fetchWikiConcept(term: string): Promise<WikiSummary | undefined> {
   const words = term.trim().split(/\s+/);
   if (words.length === 0 || words.length > 5 || term.length > 80) return undefined;
   try {
-    const res = await fetch(
-      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(words.join('_'))}`
+    const direct = await fetchWikiSummaryByTitle(term);
+    if (direct) return direct;
+
+    const searchRes = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+        term
+      )}&srlimit=1&format=json&origin=*`
     );
-    if (!res.ok) return undefined;
-    const data = await res.json();
-    if (!data?.extract || data.type === 'disambiguation') return undefined;
-    return {
-      title: String(data.title || term),
-      description: typeof data.description === 'string' ? data.description : undefined,
-      extract: String(data.extract).slice(0, 420),
-      url: data?.content_urls?.desktop?.page,
-    };
+    if (!searchRes.ok) return undefined;
+    const searchData = await searchRes.json();
+    const topTitle = searchData?.query?.search?.[0]?.title;
+    if (typeof topTitle === 'string' && topTitle.trim()) {
+      return await fetchWikiSummaryByTitle(topTitle);
+    }
+    return undefined;
   } catch {
     return undefined;
   }

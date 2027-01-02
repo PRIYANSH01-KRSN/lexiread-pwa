@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookMarked,
@@ -358,13 +358,18 @@ export function App() {
     [activeBook]
   );
 
+  const lookupReqIdRef = useRef(0);
+
   const runLookup = async (text: string, contextSentence?: string) => {
+    const reqId = ++lookupReqIdRef.current;
     setSelection(null);
     setLookupQuery(text);
     setLookupContext(contextSentence);
+    setLookupResult(null);
     setLookupOpen(true);
     setLookupLoading(true);
     const res = await lookupMeaning(text, contextSentence);
+    if (reqId !== lookupReqIdRef.current) return;
     trackEvent('meaning_lookup', { cached: Boolean(res.fromCache) });
     setLookupResult(res);
     setLookupLoading(false);
@@ -908,6 +913,7 @@ export function App() {
       {/* Google-Style Dictionary & Hindi Meaning Card */}
       {lookupOpen && (
         <DictionaryCard
+          key={lookupQuery}
           query={lookupQuery}
           contextSentence={lookupContext}
           loading={lookupLoading}

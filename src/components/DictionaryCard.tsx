@@ -170,7 +170,7 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                 </div>
               )}
 
-              {/* English Definitions — Oxford / Print Style */}
+              {/* English Definitions — Oxford / Print Style (OR Full Line + Key Words for Phrases) */}
               {result.meanings.length > 0 ? (
                 <div className="space-y-4">
                   {result.meanings.map((m, idx) => (
@@ -199,12 +199,62 @@ export const DictionaryCard: React.FC<DictionaryCardProps> = ({
                     </div>
                   ))}
                 </div>
+              ) : result.isPhrase ? (
+                <div className="space-y-2.5">
+                  <div
+                    className="border p-3"
+                    style={{
+                      backgroundColor: 'var(--reader-surface)',
+                      borderColor: 'var(--reader-border)',
+                    }}
+                  >
+                    <p
+                      className="font-mono-meta mb-1 text-[10px] uppercase tracking-[0.16em]"
+                      style={{ color: 'var(--reader-muted)' }}
+                    >
+                      English Passage
+                    </p>
+                    <p className="font-editorial text-[15px] leading-relaxed">
+                      {result.query}
+                    </p>
+                  </div>
+                  {(() => {
+                    const keyWords = Array.from(
+                      new Set(
+                        result.query
+                          .split(/[^a-zA-Z]+/)
+                          .filter((w) => w.length >= 6)
+                      )
+                    ).slice(0, 8);
+                    if (keyWords.length === 0) return null;
+                    return (
+                      <div>
+                        <p
+                          className="font-mono-meta mb-1.5 text-[10px] uppercase tracking-[0.16em]"
+                          style={{ color: 'var(--reader-muted)' }}
+                        >
+                          Tap Any Word for English Meaning
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {keyWords.map((kw) => (
+                            <button
+                              key={kw}
+                              type="button"
+                              onClick={() => onLookupWord(kw)}
+                              className="btn-surface px-2.5 py-1 text-xs"
+                            >
+                              {kw}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
               ) : (
-                !result.isPhrase && (
-                  <p className="font-editorial italic text-base" style={{ color: 'var(--reader-muted)' }}>
-                    No English dictionary entry found, though the Hindi meaning is shown above.
-                  </p>
-                )
+                <p className="font-editorial italic text-base" style={{ color: 'var(--reader-muted)' }}>
+                  No English dictionary entry found, though the Hindi meaning is shown above.
+                </p>
               )}
 
               {/* Science, Technology & Exam Concept Reference */}
