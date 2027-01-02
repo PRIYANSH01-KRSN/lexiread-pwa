@@ -177,6 +177,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             {canInstallPwa && (
               <button
                 type="button"
+                data-tour="library-install"
                 onClick={onInstallPwa}
                 className="btn-accent px-3.5 py-2 text-xs"
               >
@@ -208,6 +209,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             </button>
             <button
               type="button"
+              data-tour="library-sync"
               onClick={onOpenSync}
               className="btn-surface px-3 py-2 text-xs"
               title={syncEmail ? `Synced: ${syncEmail}` : 'Optional Cloud Sync'}
@@ -334,6 +336,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     </button>
                     <button
                       type="button"
+                      data-tour="library-open-book"
                       onClick={() => fileInputRef.current?.click()}
                       className="btn-surface px-4 py-2.5 text-xs"
                     >
@@ -372,6 +375,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
                     type="button"
+                    data-tour="library-open-book"
                     onClick={() => fileInputRef.current?.click()}
                     className="btn-primary px-6 py-3 text-xs uppercase tracking-wider"
                   >

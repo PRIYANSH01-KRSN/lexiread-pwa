@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookMarked,
@@ -43,6 +43,7 @@ import { NotesAndWordbookDrawer } from './components/NotesAndWordbookDrawer';
 import { AddNoteModal } from './components/AddNoteModal';
 import { SettingsModal } from './components/SettingsModal';
 import { QuickTipsModal } from './components/QuickTipsModal';
+import { InteractiveTour, type TourStep } from './components/InteractiveTour';
 import { SpeedTrainerModal } from './components/SpeedTrainerModal';
 import { SyncAccountModal } from './components/SyncAccountModal';
 import { getActiveWpm, setActiveWpm } from './services/speedProfiles';
@@ -124,9 +125,11 @@ export function App() {
     const raw = localStorage.getItem('readdeck_brightness');
     return raw ? Number(raw) : 100;
   });
-  const [tipsOpen, setTipsOpen] = useState<boolean>(
-    () => !localStorage.getItem('readdeck_tips_seen')
+  const [tipsOpen, setTipsOpen] = useState<boolean>(false);
+  const [tourStage, setTourStage] = useState<'library' | 'reader' | null>(() =>
+    !localStorage.getItem('readdeck_tour_library_done') ? 'library' : null
   );
+  const [tourStep, setTourStep] = useState<number>(0);
   const [sPenReadBehavior, setSPenReadBehavior] = useState<'fade' | 'off' | 'permanent'>(
     () => (localStorage.getItem('readdeck_spen_behavior') as 'fade' | 'off' | 'permanent') || 'fade'
   );
@@ -163,6 +166,156 @@ export function App() {
     typeof window !== 'undefined' &&
     (window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as { standalone?: boolean }).standalone === true);
+
+  const libraryTourSteps = useMemo<TourStep[]>(() => {
+    const steps: TourStep[] = [
+      {
+        id: 'lib-open',
+        target: 'library-open-book',
+        title: 'Open Your First Book',
+        description:
+          'Tap here to import any PDF or EPUB from your device, or try the built-in Sample Guide.',
+        actionHint: 'Opening a book starts the Reader Guide automatically.',
+      },
+      {
+        id: 'lib-sync',
+        target: 'library-sync',
+        title: 'Optional Cloud Sync',
+        description:
+          'Sign in anytime to back up your notes, vocabulary flashcards, reading speed, and last page across devices.',
+        actionHint: 'Tap Sync to sign in, or press Next to continue.',
+      },
+    ];
+    if (!isStandalone) {
+      steps.push({
+        id: 'lib-install',
+        target: installPrompt ? 'library-install' : undefined,
+        title: 'Install ReadDeck App (PWA)',
+        description: installPrompt
+          ? 'Tap Install App to add ReadDeck to your home screen for full-screen offline reading.'
+          : 'Use your browser menu (⋮ or Share) → Add to Home Screen / Install App for a native offline reader.',
+        actionHint: 'Works offline on Laptop, Tablet & Mobile.',
+      });
+    }
+    return steps;
+  }, [isStandalone, installPrompt]);
+
+  const readerTourSteps = useMemo<TourStep[]>(() => {
+    const steps: TourStep[] = [
+      {
+        id: 'read-meaning',
+        title: 'Instant Word & Line Meaning',
+        description:
+          'Select or tap any word or paragraph on the page to see English definitions, pronunciation, and Hindi meaning.',
+        actionHint: 'Try selecting a word now, or tap Next.',
+      },
+    ];
+    if (activeBook?.format === 'pdf') {
+      steps.push({
+        id: 'read-pointer',
+        target: 'reader-pointer',
+        title: 'Reading Pointer & Speed Trainer',
+        description:
+          'Turn on the gliding word-by-word pointer with auto-scroll & auto page-turn. Tap the WPM badge next to it to train your reading speed.',
+        actionHint: 'Tap Pointer to try it, or press Next.',
+      });
+    }
+    steps.push(
+      {
+        id: 'read-settings',
+        target: 'reader-settings',
+        title: 'Kindle Themes, Warmth & Flip/Scroll',
+        description:
+          'Customize Kindle Night (OLED Black), Literata font, blue-light warmth, screen dimmer, Comic Mode, and Flip or Scroll layout.',
+        actionHint: 'Tap Settings to explore themes, or press Next.',
+      },
+      {
+        id: 'read-notes',
+        target: 'reader-notes',
+        title: 'S-Pen, Highlights & Notes',
+        description:
+          'View your saved highlights, margin notes, and flashcards. On tablets, use your S-Pen to highlight or arrow-point.',
+        actionHint: 'Tap Notes or press Next.',
+      },
+      {
+        id: 'read-zen',
+        target: 'reader-zen',
+        title: 'Distraction-Free Fullscreen',
+        description:
+          'Tap here to enter True Fullscreen Zen Mode and hide top & bottom bars while reading.',
+        actionHint: "You're all set — enjoy reading on ReadDeck!",
+      }
+    );
+    return steps;
+  }, [activeBook?.format]);
+
+  const handleTourClose = useCallback(() => {
+    if (tourStage === 'library') {
+      localStorage.setItem('readdeck_tour_library_done', 'true');
+    } else if (tourStage === 'reader') {
+      localStorage.setItem('readdeck_tour_reader_done', 'true');
+    }
+    setTourStage(null);
+  }, [tourStage]);
+
+  const handleTourNext = useCallback(() => {
+    const steps = tourStage === 'reader' ? readerTourSteps : libraryTourSteps;
+    if (tourStep >= steps.length - 1) {
+      handleTourClose();
+    } else {
+      setTourStep((s) => s + 1);
+    }
+  }, [tourStage, tourStep, readerTourSteps, libraryTourSteps, handleTourClose]);
+
+  // Switch between Library tour and Reader tour automatically on first visit
+  useEffect(() => {
+    if (activeBook) {
+      if (tourStage === 'library') {
+        localStorage.setItem('readdeck_tour_library_done', 'true');
+      }
+      if (!localStorage.getItem('readdeck_tour_reader_done')) {
+        setTourStep(0);
+        setTourStage('reader');
+      } else if (tourStage === 'library') {
+        setTourStage(null);
+      }
+    } else {
+      if (tourStage === 'reader') {
+        setTourStage(null);
+      }
+    }
+  }, [activeBook]);
+
+  // Auto-advance interactive tour when the user performs the highlighted action
+  useEffect(() => {
+    if (!tourStage) return;
+    const steps = tourStage === 'reader' ? readerTourSteps : libraryTourSteps;
+    const current = steps[tourStep];
+    if (!current) return;
+
+    if (
+      (current.id === 'lib-sync' && syncOpen) ||
+      (current.id === 'read-meaning' && lookupOpen) ||
+      (current.id === 'read-pointer' && pacerActive) ||
+      (current.id === 'read-settings' && settingsOpen) ||
+      (current.id === 'read-notes' && drawerOpen) ||
+      (current.id === 'read-zen' && zenMode)
+    ) {
+      handleTourNext();
+    }
+  }, [
+    tourStage,
+    tourStep,
+    libraryTourSteps,
+    readerTourSteps,
+    syncOpen,
+    lookupOpen,
+    pacerActive,
+    settingsOpen,
+    drawerOpen,
+    zenMode,
+    handleTourNext,
+  ]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -452,7 +605,10 @@ export function App() {
           }}
           onOpenSpeedTrainer={() => setSpeedTrainerOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
-          onOpenTips={() => setTipsOpen(true)}
+          onOpenTips={() => {
+            setTourStep(0);
+            setTourStage('library');
+          }}
           onOpenSync={() => setSyncOpen(true)}
         />
       ) : (
@@ -694,6 +850,7 @@ export function App() {
                 {activeBook.format === 'pdf' && (
                   <button
                     type="button"
+                    data-tour="reader-pointer"
                     onClick={() => setPacerActive((p) => !p)}
                     title={`Word-by-Word Reading Pointer (${pacerWpm} WPM)`}
                     className="btn-surface px-2.5 py-1 text-xs shrink-0"
@@ -736,6 +893,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
+                  data-tour="reader-notes"
                   onClick={() => {
                     setDrawerTab('notes');
                     setDrawerOpen(true);
@@ -748,6 +906,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
+                  data-tour="reader-zen"
                   onClick={() => {
                     setZenMode(true);
                     const el = document.documentElement as HTMLElement & {
@@ -783,14 +942,18 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTipsOpen(true)}
-                  title="Quick Guide & Tips"
+                  onClick={() => {
+                    setTourStep(0);
+                    setTourStage('reader');
+                  }}
+                  title="Interactive Guide & Tips"
                   className="btn-icon p-2 opacity-80 shrink-0"
                 >
                   <HelpCircle className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
+                  data-tour="reader-settings"
                   onClick={() => setSettingsOpen(true)}
                   title="Themes & Settings"
                   className="btn-icon p-2 opacity-80"
@@ -1039,12 +1202,27 @@ export function App() {
         </div>
       )}
 
-      {/* Quick Tips Modal (auto-shows once on first visit) */}
+      {/* Quick Tips Modal (accessible from Interactive Tour "All tips") */}
       <QuickTipsModal
         open={tipsOpen}
         onClose={() => {
           localStorage.setItem('readdeck_tips_seen', 'true');
           setTipsOpen(false);
+        }}
+      />
+
+      {/* Interactive Step-by-Step Spotlight Tour */}
+      <InteractiveTour
+        open={tourStage !== null && !tipsOpen && !speedTrainerOpen}
+        steps={tourStage === 'reader' ? readerTourSteps : libraryTourSteps}
+        stepIndex={tourStep}
+        stageLabel={tourStage === 'reader' ? 'Reader Guide' : 'Welcome Guide'}
+        onNext={handleTourNext}
+        onPrev={() => setTourStep((s) => Math.max(0, s - 1))}
+        onSkip={handleTourClose}
+        onOpenAllTips={() => {
+          handleTourClose();
+          setTipsOpen(true);
         }}
       />
 
