@@ -9,10 +9,46 @@ const SUPABASE_KEY =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   'sb_publishable_mToi3eR-gGrUPDf5lMlXzw_v4lI2Z6I';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
 
 export function getBookFingerprint(book: Pick<BookRecord, 'title' | 'format' | 'fileSize'>): string {
   return `${book.title.toLowerCase().trim()}::${book.format}::${book.fileSize}`;
+}
+
+export async function signInWithPassword(
+  email: string,
+  password: string
+): Promise<{ user?: User | null; error?: string }> {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) return { error: error.message };
+  return { user: data.user };
+}
+
+export async function signUpWithPassword(
+  email: string,
+  password: string
+): Promise<{ user?: User | null; needsEmailConfirm?: boolean; error?: string }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+    },
+  });
+  if (error) return { error: error.message };
+  if (data.user && !data.session) {
+    return { user: data.user, needsEmailConfirm: true };
+  }
+  return { user: data.user, needsEmailConfirm: false };
 }
 
 export async function sendEmailOtp(email: string): Promise<{ error?: string }> {

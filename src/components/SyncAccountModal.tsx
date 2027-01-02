@@ -1,7 +1,23 @@
 import React, { useState } from 'react';
-import { Cloud, CloudOff, Loader2, LogOut, Mail, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import {
+  Cloud,
+  CloudOff,
+  KeyRound,
+  Loader2,
+  LogOut,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { sendEmailOtp, signOutAccount, verifyEmailOtp } from '../services/supabase';
+import {
+  sendEmailOtp,
+  signInWithPassword,
+  signOutAccount,
+  signUpWithPassword,
+  verifyEmailOtp,
+} from '../services/supabase';
 
 interface SyncAccountModalProps {
   open: boolean;
@@ -24,16 +40,50 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
   onSignedOut,
   onClose,
 }) => {
+  const [authMode, setAuthMode] = useState<'password' | 'magic'>('password');
+  const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
-  const [step, setStep] = useState<'email' | 'otp'>('email');
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const handleSendCode = async (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+
+    if (isSignUp) {
+      const res = await signUpWithPassword(email, password);
+      setLoading(false);
+      if (res.error) {
+        setError(res.error);
+      } else if (res.needsEmailConfirm) {
+        setMessage(
+          'Account created! Click the confirmation link sent to your email (make sure Site URL in Supabase Auth is set to https://readdeck.netlify.app), then Sign In.'
+        );
+        setIsSignUp(false);
+      } else if (res.user) {
+        await onSignedIn(res.user);
+      }
+    } else {
+      const res = await signInWithPassword(email, password);
+      setLoading(false);
+      if (res.error) {
+        setError(res.error);
+      } else if (res.user) {
+        await onSignedIn(res.user);
+      }
+    }
+  };
+
+  const handleSendMagic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setLoading(true);
@@ -44,8 +94,10 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
     if (res.error) {
       setError(res.error);
     } else {
-      setStep('otp');
-      setMessage('Check your email for the 6-digit login code or magic link.');
+      setOtpSent(true);
+      setMessage(
+        'Email sent! Click the Magic Link in your email (or enter the 6-digit code if your template includes one).'
+      );
     }
   };
 
@@ -60,7 +112,7 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
       setError(res.error);
     } else if (res.user) {
       await onSignedIn(res.user);
-      setStep('email');
+      setOtpSent(false);
       setOtp('');
     }
   };
@@ -166,27 +218,120 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
             >
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--reader-accent)' }} />
               <span>
-                Guest mode is always 100% free &amp; offline. Sign in with your email only if you want to sync your Notes, Lexicon &amp; Progress across devices.
+                Guest mode is 100% free &amp; offline. Sign in only if you want to sync Notes, Lexicon &amp; Progress across devices.
               </span>
             </div>
 
-            {step === 'email' ? (
-              <form onSubmit={handleSendCode} className="space-y-3">
+            {/* Auth Mode Switch */}
+            <div className="segmented-group w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('password');
+                  setError(null);
+                  setMessage(null);
+                }}
+                className={`segmented-item flex-1 justify-center ${
+                  authMode === 'password' ? 'segmented-item-active' : ''
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span>Email &amp; Password</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('magic');
+                  setError(null);
+                  setMessage(null);
+                }}
+                className={`segmented-item flex-1 justify-center ${
+                  authMode === 'magic' ? 'segmented-item-active' : ''
+                }`}
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>Email Link / OTP</span>
+              </button>
+            </div>
+
+            {authMode === 'password' ? (
+              <form onSubmit={handlePasswordSubmit} className="space-y-3">
                 <div>
-                  <label className="font-mono-meta mb-1.5 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                  <label className="font-mono-meta mb-1 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full border bg-transparent px-3 py-2 text-sm outline-none"
+                    style={{ borderColor: 'var(--reader-border)' }}
+                  />
+                </div>
+                <div>
+                  <label className="font-mono-meta mb-1 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                    Password (min 6 characters)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full border bg-transparent px-3 py-2 text-sm outline-none"
+                    style={{ borderColor: 'var(--reader-border)' }}
+                  />
+                </div>
+                {message && (
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--reader-accent)' }}>
+                    {message}
+                  </p>
+                )}
+                {error && <p className="text-xs text-rose-500">{error}</p>}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary w-full py-2.5 text-xs uppercase tracking-wider disabled:opacity-50"
+                >
+                  {loading
+                    ? 'Please wait...'
+                    : isSignUp
+                      ? 'Create Account & Sync'
+                      : 'Sign In & Sync'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSignUp((s) => !s);
+                    setError(null);
+                    setMessage(null);
+                  }}
+                  className="w-full text-center text-xs underline-offset-4 hover:underline cursor-pointer"
+                  style={{ color: 'var(--reader-muted)' }}
+                >
+                  {isSignUp
+                    ? 'Already have an account? Sign In'
+                    : "Don't have an account? Create one"}
+                </button>
+              </form>
+            ) : !otpSent ? (
+              <form onSubmit={handleSendMagic} className="space-y-3">
+                <div>
+                  <label className="font-mono-meta mb-1 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
                     Email Address
                   </label>
-                  <div className="flex items-center border px-3" style={{ borderColor: 'var(--reader-border)' }}>
-                    <Mail className="mr-2 h-4 w-4 opacity-50" />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full bg-transparent py-2.5 text-sm outline-none"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full border bg-transparent px-3 py-2 text-sm outline-none"
+                    style={{ borderColor: 'var(--reader-border)' }}
+                  />
                 </div>
                 {error && <p className="text-xs text-rose-500">{error}</p>}
                 <button
@@ -194,20 +339,23 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
                   disabled={loading}
                   className="btn-primary w-full py-2.5 text-xs uppercase tracking-wider disabled:opacity-50"
                 >
-                  {loading ? 'Sending...' : 'Send Login Code / Link'}
+                  {loading ? 'Sending...' : 'Send Magic Link / Code'}
                 </button>
               </form>
             ) : (
               <form onSubmit={handleVerifyCode} className="space-y-3">
-                {message && <p className="text-xs" style={{ color: 'var(--reader-accent)' }}>{message}</p>}
+                {message && (
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--reader-accent)' }}>
+                    {message}
+                  </p>
+                )}
                 <div>
-                  <label className="font-mono-meta mb-1.5 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
-                    6-Digit Code from Email
+                  <label className="font-mono-meta mb-1 block text-[10px] uppercase tracking-wider" style={{ color: 'var(--reader-muted)' }}>
+                    6-Digit Code (if shown in email)
                   </label>
                   <input
                     type="text"
                     inputMode="numeric"
-                    required
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     placeholder="123456"
@@ -219,7 +367,7 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setStep('email')}
+                    onClick={() => setOtpSent(false)}
                     className="btn-surface px-4 py-2.5 text-xs"
                   >
                     Back
@@ -229,7 +377,7 @@ export const SyncAccountModal: React.FC<SyncAccountModalProps> = ({
                     disabled={loading}
                     className="btn-primary flex-1 py-2.5 text-xs uppercase tracking-wider disabled:opacity-50"
                   >
-                    {loading ? 'Verifying...' : 'Verify & Sync'}
+                    {loading ? 'Verifying...' : 'Verify Code'}
                   </button>
                 </div>
               </form>
