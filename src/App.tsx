@@ -76,7 +76,7 @@ export function App() {
     () => (localStorage.getItem('readdeck_theme') as ReaderTheme) || 'dark'
   );
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(
-    () => (localStorage.getItem('lexiread_layout') as LayoutMode) || 'scroll'
+    () => (localStorage.getItem('lexiread_layout') as LayoutMode) || 'flip'
   );
   const [spreadMode, setSpreadMode] = useState<SpreadMode>('single');
   const [zoom, setZoom] = useState<number>(1);
